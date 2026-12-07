@@ -85,6 +85,21 @@
       display: block;
     }
 
+    /* 左上ブランドアイコンを押下可能にするスタイル */
+    .brand-mark-box {
+      cursor: pointer;
+      transition: transform var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .brand-mark-box:hover {
+      opacity: 0.9;
+      transform: scale(0.98);
+    }
+
+    .brand-mark-box:active {
+      transform: scale(0.94);
+    }
+
     .brand-wordmark {
       font-size: 24px;
       font-weight: 500;
@@ -280,13 +295,13 @@
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
-      width: 78px;
-      height: 78px;
+      width: 112px;
+      height: 112px;
       display: grid;
       place-items: center;
       pointer-events: none;
       z-index: 4;
-      background: transparent;
+      background: transparent !important;
       user-select: none;
     }
 
@@ -294,8 +309,8 @@
       width: 100%;
       height: 100%;
       display: block;
-      background: transparent;
-      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.32));
+      background: transparent !important;
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35)) drop-shadow(0 2px 8px rgba(0, 0, 0, 0.28));
     }
 
     .slot-card.has-image {
@@ -850,70 +865,91 @@
     }
 
     .archive-idea-desc {
-      font-size: 12px;
-      color: var(--text-secondary);
-      margin: 0;
-      line-height: 1.6;
-    }
+    async function renderIdeaArtworkCanvas(canvas, imgA, imgB, goalText = "") {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
 
-    .archive-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+      const [elA, elB] = await Promise.all([
+        loadImageElement(imgA.src),
+        loadImageElement(imgB.src)
+      ]);
 
-    .empty-state {
-      text-align: center;
-      padding: 36px 16px;
-      color: var(--text-secondary);
-      font-size: 13px;
-      line-height: 1.7;
-    }
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
 
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 24px;
-      transform: translateX(-50%) translateY(16px);
-      background: var(--accent-black);
-      color: var(--accent-white);
-      font-size: 12px;
-      font-weight: 500;
-      padding: 10px 18px;
-      border-radius: var(--radius-pill);
-      box-shadow: 0 12px 28px rgba(17, 18, 20, 0.22);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 200ms ease, transform 200ms ease;
-      z-index: 999;
-      white-space: nowrap;
-    }
+      const cx = w / 2;
+      const cy = h / 2 - 14;
+      const cardW = 240;
+      const cardH = 240;
+      const cardY = cy - cardH / 2;
+      const leftX = 165;
+      const rightX = w - 165 - cardW;
 
-    .toast.is-visible {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    @media (max-width: 640px) {
-      .cross-stage {
-        grid-template-columns: 1fr 1fr;
-        grid-template-rows: 1fr;
-        aspect-ratio: 1 / 1;
-        max-width: 100%;
-        gap: 0;
+      if (elA) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(leftX, cardY, cardW, cardH, 24);
+        ctx.clip();
+        drawCoverImage(ctx, elA, leftX, cardY, cardW, cardH);
+        ctx.restore();
       }
 
-      .cross-stage.is-vertical-stack {
-        grid-template-columns: 1fr;
-        grid-template-rows: 1fr 1fr;
+      if (elB) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(rightX, cardY, cardW, cardH, 24);
+        ctx.clip();
+        drawCoverImage(ctx, elB, rightX, cardY, cardW, cardH);
+        ctx.restore();
       }
 
-      .slot-card {
-        min-height: 0;
-      }
+      // 背景透過のメタリッククロス（×）アイコンを描画
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.lineCap = "butt";
+      const arm = 26;
 
-      .idea-title {
-        font-size: 18px;
+      const slash2Grad = ctx.createLinearGradient(arm, -arm, -arm, arm);
+      slash2Grad.addColorStop(0, "rgba(196, 202, 211, 0.95)");
+      slash2Grad.addColorStop(0.3, "rgba(107, 113, 123, 0.9)");
+      slash2Grad.addColorStop(0.5, "rgba(67, 72, 80, 0.95)");
+      slash2Grad.addColorStop(0.7, "rgba(107, 113, 123, 0.9)");
+      slash2Grad.addColorStop(1, "rgba(196, 202, 211, 0.95)");
+      ctx.strokeStyle = slash2Grad;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(arm, -arm);
+      ctx.lineTo(-arm, arm);
+      ctx.stroke();
+
+      const slash1Grad = ctx.createLinearGradient(-arm, -arm, arm, arm);
+      slash1Grad.addColorStop(0, "rgba(26, 28, 32, 0)");
+      slash1Grad.addColorStop(0.22, "rgba(92, 98, 107, 0.85)");
+      slash1Grad.addColorStop(0.47, "rgba(242, 244, 247, 0.98)");
+      slash1Grad.addColorStop(0.5, "rgba(255, 255, 255, 1)");
+      slash1Grad.addColorStop(0.53, "rgba(232, 235, 239, 0.96)");
+      slash1Grad.addColorStop(0.78, "rgba(92, 98, 107, 0.85)");
+      slash1Grad.addColorStop(1, "rgba(26, 28, 32, 0)");
+      ctx.strokeStyle = slash1Grad;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-arm, -arm);
+      ctx.lineTo(arm, arm);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2つの画像の下に「掛け合わせて何を生み出す？」の入力文字列を表示
+      const goalCaption = (goalText || "").trim();
+      if (goalCaption) {
+        ctx.save();
+        ctx.fillStyle = "#2d3135";
+        ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(goalCaption.slice(0, 56), cx, h - 54);
+        ctx.restore();
       }
     }
   </style>
@@ -922,7 +958,13 @@
   <div class="app-shell">
     <header class="top-header">
       <div class="brand-block">
-        <div class="brand-mark-box" aria-hidden="true">
+        <button
+          type="button"
+          id="brandReloadBtn"
+          class="brand-mark-box"
+          title="ページをリロード"
+          aria-label="crossアイコンを押してページをリロード"
+        >
           <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="headerCrossSlash1" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
@@ -945,7 +987,7 @@
             <line x1="98" y1="22" x2="22" y2="98" stroke="url(#headerCrossSlash2)" stroke-width="5.2" stroke-linecap="butt" />
             <line x1="20" y1="20" x2="100" y2="100" stroke="url(#headerCrossSlash1)" stroke-width="5.4" stroke-linecap="butt" />
           </svg>
-        </div>
+        </button>
         <div>
           <h1 class="brand-wordmark">cross</h1>
           <p class="brand-tagline">Just cross them</p>
@@ -997,27 +1039,29 @@
           </div>
 
           <div class="stage-center-cross" aria-hidden="true">
-            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <linearGradient id="crossMetalSlash1" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#1a1c20" stop-opacity="0" />
-                  <stop offset="22%" stop-color="#4e5259" stop-opacity="0.78" />
-                  <stop offset="47%" stop-color="#f2f4f7" stop-opacity="0.98" />
-                  <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
-                  <stop offset="53%" stop-color="#e8ebef" stop-opacity="0.96" />
-                  <stop offset="78%" stop-color="#4e5259" stop-opacity="0.78" />
-                  <stop offset="100%" stop-color="#1a1c20" stop-opacity="0" />
+                <!-- 右上から左下へ伸びるメタリックライン -->
+                <linearGradient id="stageCrossSlashBack" x1="269" y1="131" x2="131" y2="269" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#c8cdd5" stop-opacity="0.96" />
+                  <stop offset="28%" stop-color="#767b84" stop-opacity="0.9" />
+                  <stop offset="50%" stop-color="#4e535c" stop-opacity="0.95" />
+                  <stop offset="72%" stop-color="#767b84" stop-opacity="0.9" />
+                  <stop offset="100%" stop-color="#c8cdd5" stop-opacity="0.96" />
                 </linearGradient>
-                <linearGradient id="crossMetalSlash2" x1="100" y1="20" x2="20" y2="100" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#b4b9c2" stop-opacity="0.92" />
-                  <stop offset="28%" stop-color="#60656e" stop-opacity="0.88" />
-                  <stop offset="50%" stop-color="#3c4047" stop-opacity="0.92" />
-                  <stop offset="72%" stop-color="#60656e" stop-opacity="0.88" />
-                  <stop offset="100%" stop-color="#b4b9c2" stop-opacity="0.92" />
+                <!-- 左上から右下へ伸びるハイライト入りメタリックライン -->
+                <linearGradient id="stageCrossSlashFront" x1="131" y1="131" x2="269" y2="269" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#141619" stop-opacity="0.06" />
+                  <stop offset="15%" stop-color="#6c717a" stop-opacity="0.72" />
+                  <stop offset="36%" stop-color="#c8cdd5" stop-opacity="0.92" />
+                  <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+                  <stop offset="64%" stop-color="#cfd4dc" stop-opacity="0.92" />
+                  <stop offset="85%" stop-color="#6c717a" stop-opacity="0.72" />
+                  <stop offset="100%" stop-color="#141619" stop-opacity="0.06" />
                 </linearGradient>
               </defs>
-              <line x1="98" y1="22" x2="22" y2="98" stroke="url(#crossMetalSlash2)" stroke-width="3.6" stroke-linecap="butt" />
-              <line x1="20" y1="20" x2="100" y2="100" stroke="url(#crossMetalSlash1)" stroke-width="3.8" stroke-linecap="butt" />
+              <line x1="269" y1="131" x2="131" y2="269" stroke="url(#stageCrossSlashBack)" stroke-width="6.8" stroke-linecap="butt" />
+              <line x1="131" y1="131" x2="269" y2="269" stroke="url(#stageCrossSlashFront)" stroke-width="7.2" stroke-linecap="butt" />
             </svg>
           </div>
 
@@ -1301,6 +1345,7 @@
       viewArchive: document.getElementById("view-archive"),
       navTabs: document.querySelectorAll(".nav-tab"),
       creditText: document.getElementById("creditText"),
+      brandReloadBtn: document.getElementById("brandReloadBtn"),
 
       slotCardA: document.getElementById("slotCardA"),
       slotCardB: document.getElementById("slotCardB"),
@@ -1614,29 +1659,53 @@
         ctx.restore();
       }
 
+      // 背景透過のメタリッククロス（×）アイコンを描画
       ctx.save();
-      ctx.strokeStyle = "#9aa0a6";
-      ctx.lineWidth = 4.5;
-      ctx.lineCap = "round";
-      const arm = 22;
+      ctx.translate(cx, cy);
+      ctx.lineCap = "butt";
+      const arm = 26;
+
+      const slash2Grad = ctx.createLinearGradient(arm, -arm, -arm, arm);
+      slash2Grad.addColorStop(0, "rgba(200, 205, 213, 0.96)");
+      slash2Grad.addColorStop(0.28, "rgba(118, 123, 132, 0.9)");
+      slash2Grad.addColorStop(0.5, "rgba(78, 83, 92, 0.95)");
+      slash2Grad.addColorStop(0.72, "rgba(118, 123, 132, 0.9)");
+      slash2Grad.addColorStop(1, "rgba(200, 205, 213, 0.96)");
+      ctx.strokeStyle = slash2Grad;
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(cx - arm, cy - arm);
-      ctx.lineTo(cx + arm, cy + arm);
-      ctx.moveTo(cx + arm, cy - arm);
-      ctx.lineTo(cx - arm, cy + arm);
+      ctx.moveTo(arm, -arm);
+      ctx.lineTo(-arm, arm);
+      ctx.stroke();
+
+      const slash1Grad = ctx.createLinearGradient(-arm, -arm, arm, arm);
+      slash1Grad.addColorStop(0, "rgba(20, 22, 25, 0.06)");
+      slash1Grad.addColorStop(0.15, "rgba(108, 113, 122, 0.72)");
+      slash1Grad.addColorStop(0.36, "rgba(200, 205, 213, 0.92)");
+      slash1Grad.addColorStop(0.5, "rgba(255, 255, 255, 1)");
+      slash1Grad.addColorStop(0.64, "rgba(207, 212, 220, 0.92)");
+      slash1Grad.addColorStop(0.85, "rgba(108, 113, 122, 0.72)");
+      slash1Grad.addColorStop(1, "rgba(20, 22, 25, 0.06)");
+      ctx.strokeStyle = slash1Grad;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-arm, -arm);
+      ctx.lineTo(arm, arm);
       ctx.stroke();
       ctx.restore();
 
-      const labelA = `${imgA.name || "Participant A"}`;
-      const labelB = `${imgB.name || "Participant B"}`;
-      const caption = `${labelA} × ${labelB}`;
-      ctx.save();
-      ctx.fillStyle = "#2d3135";
-      ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(caption.slice(0, 48), cx, h - 54);
-      ctx.restore();
+      // 画像下部に「掛け合わせて何を生み出す？」の入力文字列を表示
+      const goalEl = dom.goalInput || document.getElementById("goalInput");
+      const caption = goalEl ? goalEl.value.trim() : "";
+      if (caption) {
+        ctx.save();
+        ctx.fillStyle = "#2d3135";
+        ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(caption.slice(0, 64), cx, h - 54);
+        ctx.restore();
+      }
     }
 
     function playCollisionAnimation(imgA, imgB) {
@@ -1846,7 +1915,7 @@
       const rawGoal = goalEl ? goalEl.value : "";
       const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
       const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
-      await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
+      await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB, rawGoal);
       const ideaDataUrl = dom.ideaCanvas.toDataURL("image/png");
 
       const record = {
@@ -1928,6 +1997,12 @@
 
     // 各種 UI イベントリスナーを設定
     function bindEvents() {
+      if (dom.brandReloadBtn) {
+        dom.brandReloadBtn.addEventListener("click", () => {
+          window.location.reload();
+        });
+      }
+
       dom.navTabs.forEach((tab) => {
         tab.addEventListener("click", () => switchView(tab.getAttribute("data-view")));
       });
