@@ -272,8 +272,8 @@
       left: 50%;
       top: 50%;
       transform: translate(-50%, -50%);
-      width: 52px;
-      height: 52px;
+      width: 78px;
+      height: 78px;
       display: grid;
       place-items: center;
       pointer-events: none;
@@ -287,7 +287,7 @@
       height: 100%;
       display: block;
       background: transparent;
-      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.22));
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.32));
     }
 
     .slot-card.has-image {
@@ -1034,19 +1034,27 @@
           <div class="stage-center-cross" aria-hidden="true">
             <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <linearGradient id="crossGrad1" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#8c929a" stop-opacity="0.75" />
-                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.98" />
-                  <stop offset="100%" stop-color="#7c828a" stop-opacity="0.75" />
+                <linearGradient id="crossMetalSlash1" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#1a1c20" stop-opacity="0" />
+                  <stop offset="22%" stop-color="#4e5259" stop-opacity="0.78" />
+                  <stop offset="47%" stop-color="#f2f4f7" stop-opacity="0.98" />
+                  <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+                  <stop offset="53%" stop-color="#e8ebef" stop-opacity="0.96" />
+                  <stop offset="78%" stop-color="#4e5259" stop-opacity="0.78" />
+                  <stop offset="100%" stop-color="#1a1c20" stop-opacity="0" />
                 </linearGradient>
-                <linearGradient id="crossGrad2" x1="100" y1="20" x2="20" y2="100" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#7c828a" stop-opacity="0.75" />
-                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.98" />
-                  <stop offset="100%" stop-color="#8c929a" stop-opacity="0.75" />
+                <linearGradient id="crossMetalSlash2" x1="100" y1="20" x2="20" y2="100" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#b4b9c2" stop-opacity="0.92" />
+                  <stop offset="28%" stop-color="#60656e" stop-opacity="0.88" />
+                  <stop offset="50%" stop-color="#3c4047" stop-opacity="0.92" />
+                  <stop offset="72%" stop-color="#60656e" stop-opacity="0.88" />
+                  <stop offset="100%" stop-color="#b4b9c2" stop-opacity="0.92" />
                 </linearGradient>
               </defs>
-              <line x1="24" y1="24" x2="96" y2="96" stroke="url(#crossGrad1)" stroke-width="5.5" stroke-linecap="round" />
-              <line x1="96" y1="24" x2="24" y2="96" stroke="url(#crossGrad2)" stroke-width="5.5" stroke-linecap="round" />
+              <!-- 後ろ側の斜線（右上→左下） -->
+              <line x1="98" y1="22" x2="22" y2="98" stroke="url(#crossMetalSlash2)" stroke-width="3.6" stroke-linecap="butt" />
+              <!-- 手前側の斜線（左上→右下・中央白ハイライト） -->
+              <line x1="20" y1="20" x2="100" y2="100" stroke="url(#crossMetalSlash1)" stroke-width="3.8" stroke-linecap="butt" />
             </svg>
           </div>
 
@@ -1700,29 +1708,33 @@
 
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.lineCap = "round";
+      ctx.lineCap = "butt";
       const arm = 64;
 
-      const grad1 = ctx.createLinearGradient(-arm, -arm, arm, arm);
-      grad1.addColorStop(0, "rgba(190, 196, 204, 0.75)");
-      grad1.addColorStop(0.5, "rgba(255, 255, 255, 0.98)");
-      grad1.addColorStop(1, "rgba(160, 168, 178, 0.72)");
-      ctx.strokeStyle = grad1;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(-arm, -arm);
-      ctx.lineTo(arm, arm);
-      ctx.stroke();
-
+      // 後ろ側の斜線（右上→左下）
       const grad2 = ctx.createLinearGradient(arm, -arm, -arm, arm);
-      grad2.addColorStop(0, "rgba(165, 172, 182, 0.75)");
-      grad2.addColorStop(0.5, "rgba(255, 255, 255, 0.98)");
-      grad2.addColorStop(1, "rgba(190, 196, 204, 0.72)");
+      grad2.addColorStop(0, "rgba(180, 185, 194, 0.92)");
+      grad2.addColorStop(0.5, "rgba(60, 64, 71, 0.92)");
+      grad2.addColorStop(1, "rgba(180, 185, 194, 0.92)");
       ctx.strokeStyle = grad2;
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 4.2;
       ctx.beginPath();
       ctx.moveTo(arm, -arm);
       ctx.lineTo(-arm, arm);
+      ctx.stroke();
+
+      // 手前側の斜線（左上→右下・中央白ハイライト）
+      const grad1 = ctx.createLinearGradient(-arm, -arm, arm, arm);
+      grad1.addColorStop(0, "rgba(26, 28, 32, 0)");
+      grad1.addColorStop(0.24, "rgba(78, 82, 89, 0.8)");
+      grad1.addColorStop(0.5, "rgba(255, 255, 255, 1)");
+      grad1.addColorStop(0.76, "rgba(78, 82, 89, 0.8)");
+      grad1.addColorStop(1, "rgba(26, 28, 32, 0)");
+      ctx.strokeStyle = grad1;
+      ctx.lineWidth = 4.4;
+      ctx.beginPath();
+      ctx.moveTo(-arm, -arm);
+      ctx.lineTo(arm, arm);
       ctx.stroke();
       ctx.restore();
     }
