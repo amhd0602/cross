@@ -1,0 +1,2249 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>cross — Future Creating App</title>
+  <style>
+    /* テーマカラーや角丸・アニメーションなどのデザイン変数定義 */
+    :root {
+      --bg-page: #f5f6f7;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef0f2;
+      --bg-hover: #e3e6ea;
+      --slot-a-bg: #e7e2d8;
+      --slot-b-bg: #dde1e5;
+      --text-primary: #2d3135;
+      --text-secondary: #686e75;
+      --text-muted: #8c929a;
+      --border-light: #dfe2e6;
+      --border-strong: #c8cdd3;
+      --accent-black: #6a7075;
+      --accent-white: #ffffff;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --radius-pill: 999px;
+      --shadow-card: 0 8px 24px rgba(45, 49, 53, 0.05);
+      --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-med: 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 20px 16px 88px;
+    }
+
+    .top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark-box {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--accent-black);
+      color: var(--accent-white);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 300;
+      line-height: 1;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .brand-wordmark {
+      font-size: 24px;
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .brand-tagline {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin: 3px 0 0;
+      letter-spacing: 0.01em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .credit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      box-shadow: 0 2px 8px rgba(17, 18, 20, 0.03);
+    }
+
+    .credit-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-black);
+    }
+
+    .nav-tabs {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-pill);
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .nav-tab.is-active {
+      background: var(--accent-black);
+      color: var(--accent-white);
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .layout-toggle-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      transition: background var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .layout-toggle-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--accent-black);
+    }
+
+    .layout-toggle-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 画像A・画像Bを収める正方形2分割ステージ */
+    .cross-stage {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr);
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      gap: 0;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+      position: relative;
+      background: var(--bg-subtle);
+    }
+
+    .cross-stage.is-vertical-stack {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+    }
+
+    .slot-card {
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      border-radius: 0;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: background var(--transition-fast), transform var(--transition-fast);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #slotCardA {
+      order: 1;
+      background: var(--slot-a-bg);
+      border-right: 1px solid rgba(255, 255, 255, 0.85);
+      border-bottom: none;
+    }
+
+    #slotCardB {
+      order: 2;
+      background: var(--slot-b-bg);
+      border-right: none;
+      border-bottom: none;
+    }
+
+    .cross-stage.is-vertical-stack #slotCardA {
+      border-right: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.85);
+    }
+
+    .cross-stage.is-vertical-stack #slotCardB {
+      border-right: none;
+      border-bottom: none;
+    }
+
+    /* 正方形中央に配置する背景透過の × アイコン */
+    .stage-center-cross {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      z-index: 4;
+      background: transparent;
+      user-select: none;
+    }
+
+    .stage-center-cross svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: transparent;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.22));
+    }
+
+    .slot-card.has-image {
+      background: var(--bg-card);
+    }
+
+    .slot-card.is-dragover {
+      filter: brightness(0.97);
+    }
+
+    /* 画像セット時にスロット下部に表示するフローティング HUD */
+    .slot-hud {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+      padding: 5px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(29, 32, 36, 0.88);
+      color: #ffffff;
+      backdrop-filter: blur(8px);
+      z-index: 3;
+    }
+
+    .slot-card.has-image .slot-hud {
+      display: flex;
+    }
+
+    .hud-btn {
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-zoom-label {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 0 4px;
+      opacity: 0.9;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slot-preview {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 6px;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      color: #ffffff;
+    }
+
+    .slot-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .swap-btn {
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+    }
+
+    .swap-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .slot-upload-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+    }
+
+    .slot-upload-btn:hover {
+      background: var(--bg-subtle);
+    }
+
+    .goal-input-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .goal-input {
+      width: 100%;
+      border: 1.5px solid var(--border-light);
+      background: var(--bg-subtle);
+      border-radius: var(--radius-md);
+      padding: 13px 15px;
+      font-size: 14px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color var(--transition-fast), background var(--transition-fast);
+    }
+
+    .goal-input:focus {
+      border-color: var(--accent-black);
+      background: var(--bg-card);
+    }
+
+    .sample-goals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sample-pill {
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 11px;
+      padding: 5px 10px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast);
+    }
+
+    .sample-pill:hover {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .run-section {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 18px 0 22px;
+      gap: 10px;
+    }
+
+    .run-cross-btn {
+      width: 100%;
+      max-width: 360px;
+      height: 54px;
+      border: none;
+      border-radius: var(--radius-pill);
+      background: var(--accent-black);
+      color: var(--accent-white);
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(17, 18, 20, 0.18);
+      transition: transform var(--transition-fast), opacity var(--transition-fast), background var(--transition-fast);
+    }
+
+    .run-cross-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: #222428;
+    }
+
+    .run-cross-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .run-cross-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .run-note {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .reaction-stage {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 28px 20px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-card);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .reaction-stage.is-active {
+      display: block;
+    }
+
+    .collision-arena {
+      position: relative;
+      height: 116px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .collider-thumb {
+      width: 76px;
+      height: 76px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 2px solid var(--bg-card);
+      box-shadow: 0 8px 20px rgba(17, 18, 20, 0.16);
+      position: absolute;
+    }
+
+    .collider-left {
+      animation: collideLeft 950ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+    }
+
+    .collider-right {
+      animation: collideRight 950ms cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+    }
+
+    .spark-ring {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 2px solid var(--accent-black);
+      opacity: 0;
+      animation: sparkPulse 950ms ease-out forwards;
+    }
+
+    @keyframes collideLeft {
+      0% { transform: translateX(-120px) rotate(-10deg) scale(0.92); opacity: 0.7; }
+      55% { transform: translateX(-14px) rotate(4deg) scale(1.06); opacity: 1; }
+      78% { transform: translateX(0px) scale(0.82); opacity: 0.9; }
+      100% { transform: translateX(0px) scale(0.2); opacity: 0; }
+    }
+
+    @keyframes collideRight {
+      0% { transform: translateX(120px) rotate(10deg) scale(0.92); opacity: 0.7; }
+      55% { transform: translateX(14px) rotate(-4deg) scale(1.06); opacity: 1; }
+      78% { transform: translateX(0px) scale(0.82); opacity: 0.9; }
+      100% { transform: translateX(0px) scale(0.2); opacity: 0; }
+    }
+
+    @keyframes sparkPulse {
+      0% { transform: scale(0.4); opacity: 0; }
+      55% { transform: scale(0.7); opacity: 0.25; }
+      80% { transform: scale(1.35); opacity: 0.85; }
+      100% { transform: scale(1.9); opacity: 0; }
+    }
+
+    .reaction-status-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      letter-spacing: 0.02em;
+    }
+
+    .reaction-sub-text {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .idea-result-card {
+      display: none;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 18px;
+      animation: cardReveal 340ms var(--transition-med);
+    }
+
+    .idea-result-card.is-visible {
+      display: block;
+    }
+
+    @keyframes cardReveal {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .idea-top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .idea-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: var(--accent-black);
+      color: var(--accent-white);
+      padding: 4px 11px;
+      border-radius: var(--radius-pill);
+    }
+
+    .idea-recipe-pill {
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .idea-visual-showcase {
+      margin: 14px 0 16px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+    }
+
+    .idea-artwork-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .idea-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin: 0 0 10px;
+      color: var(--text-primary);
+    }
+
+    .idea-desc {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+      margin: 0 0 14px;
+    }
+
+    .idea-novelty-box {
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--accent-black);
+      border-radius: 0 10px 10px 0;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text-primary);
+      margin-bottom: 18px;
+    }
+
+    .idea-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-primary-sm {
+      border: none;
+      background: var(--accent-black);
+      color: var(--accent-white);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .btn-primary-sm:hover {
+      background: #24262b;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary-sm {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 15px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background var(--transition-fast);
+    }
+
+    .btn-secondary-sm:hover {
+      background: var(--bg-subtle);
+    }
+
+    .recipe-preview-drawer {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .recipe-preview-drawer.is-open {
+      display: block;
+    }
+
+    .recipe-url-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .recipe-url-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .recipe-url-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #f4f5f7;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
+    .engine-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .engine-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .engine-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .engine-field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .prompt-preview-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .recipe-canvas-frame {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .recipe-canvas-frame canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(17, 18, 20, 0.12);
+      display: block;
+    }
+
+    .recipe-link-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #f4f5f7;
+      border: 1px solid var(--border-light);
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+
+    .recipe-footer-link {
+      color: var(--text-primary);
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      word-break: break-all;
+    }
+
+    .archive-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .archive-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .archive-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .archive-pair {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .archive-pair img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-light);
+    }
+
+    .archive-date {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .archive-idea-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .archive-idea-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    .archive-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--accent-black);
+      color: var(--accent-white);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 12px 28px rgba(17, 18, 20, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 200ms ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .cross-stage {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr;
+        aspect-ratio: 1 / 1;
+        max-width: 100%;
+        gap: 0;
+      }
+
+      .cross-stage.is-vertical-stack {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+
+      .slot-card {
+        min-height: 0;
+      }
+
+      .idea-title {
+        font-size: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-header">
+      <div class="brand-block">
+        <div class="brand-mark-box" aria-hidden="true">×</div>
+        <div>
+          <h1 class="brand-wordmark">cross</h1>
+          <p class="brand-tagline">Human Intelligence × Artificial Intelligence</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="credit-pill" title="残クレジット">
+          <span class="credit-dot" aria-hidden="true"></span>
+          <span id="creditText">12 CREDITS</span>
+        </div>
+
+        <nav class="nav-tabs" aria-label="画面切り替え">
+          <button type="button" class="nav-tab is-active" data-view="studio">STUDIO</button>
+          <button type="button" class="nav-tab" data-view="archive">ARCHIVE</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="view-studio">
+      <section class="panel" aria-label="画像掛け合わせステージ">
+        <div class="panel-header">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button
+              type="button"
+              id="toggleSplitLayoutBtn"
+              class="layout-toggle-btn"
+              title="画像選択画面の並び（横並び / 上下）を切り替え"
+              aria-label="画像選択画面の並びを切り替え"
+              aria-pressed="false"
+            >
+              <svg id="splitLayoutIcon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="6" height="15" rx="1.5" />
+                <rect x="11.5" y="2.5" width="6" height="15" rx="1.5" />
+              </svg>
+            </button>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button type="button" class="swap-btn" id="swapSlotsBtn" title="画像Aと画像Bを入れ替え">入替</button>
+            <span class="panel-sub" id="layoutModeLabel">横並び</span>
+          </div>
+        </div>
+
+        <div class="cross-stage" id="crossStage">
+          <div class="slot-card" id="slotCardA" data-slot="A">
+            <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード"></div>
+            <div class="slot-hud" id="hudA" aria-label="画像Aの調整HUD">
+              <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="-10" data-dy="0" title="左へ移動">←</button>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="10" data-dy="0" title="右へ移動">→</button>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="0" data-dy="-10" title="上へ移動">↑</button>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="0" data-dy="10" title="下へ移動">↓</button>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="zoom" data-delta="0.15" title="拡大">+</button>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="zoom" data-delta="-0.15" title="縮小">−</button>
+              <span class="hud-zoom-label" id="zoomLabelA">100%</span>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="reset" title="位置・倍率をリセット">↺</button>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="change" title="画像を変更">変更</button>
+            </div>
+            <input type="file" id="fileInputA" accept="image/*" hidden />
+          </div>
+
+          <div class="stage-center-cross" aria-hidden="true">
+            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="crossGrad1" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#8c929a" stop-opacity="0.75" />
+                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.98" />
+                  <stop offset="100%" stop-color="#7c828a" stop-opacity="0.75" />
+                </linearGradient>
+                <linearGradient id="crossGrad2" x1="100" y1="20" x2="20" y2="100" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#7c828a" stop-opacity="0.75" />
+                  <stop offset="50%" stop-color="#ffffff" stop-opacity="0.98" />
+                  <stop offset="100%" stop-color="#8c929a" stop-opacity="0.75" />
+                </linearGradient>
+              </defs>
+              <line x1="24" y1="24" x2="96" y2="96" stroke="url(#crossGrad1)" stroke-width="5.5" stroke-linecap="round" />
+              <line x1="96" y1="24" x2="24" y2="96" stroke="url(#crossGrad2)" stroke-width="5.5" stroke-linecap="round" />
+            </svg>
+          </div>
+
+          <div class="slot-card" id="slotCardB" data-slot="B">
+            <div class="slot-preview" id="previewB" tabindex="0" role="button" aria-label="画像Bを選択またはアップロード"></div>
+            <div class="slot-hud" id="hudB" aria-label="画像Bの調整HUD">
+              <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="-10" data-dy="0" title="左へ移動">←</button>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="10" data-dy="0" title="右へ移動">→</button>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="0" data-dy="-10" title="上へ移動">↑</button>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="0" data-dy="10" title="下へ移動">↓</button>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="zoom" data-delta="0.15" title="拡大">+</button>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="zoom" data-delta="-0.15" title="縮小">−</button>
+              <span class="hud-zoom-label" id="zoomLabelB">100%</span>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="reset" title="位置・倍率をリセット">↺</button>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="change" title="画像を変更">変更</button>
+            </div>
+            <input type="file" id="fileInputB" accept="image/*" hidden />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="goalHeading">
+        <div class="panel-header">
+          <h2 id="goalHeading" class="panel-title">2. 掛け合わせて何を生み出す？</h2>
+          <span class="panel-sub">目的・テーマ</span>
+        </div>
+
+        <div class="goal-input-wrap">
+          <input
+            type="text"
+            id="goalInput"
+            class="goal-input"
+            maxlength="120"
+            placeholder="例：雨の日の通勤が楽しくなる新しいプロダクト / 子どもが夢中になる新しい遊び"
+          />
+          <div class="sample-goals" id="goalPills">
+            <button type="button" class="sample-pill" data-goal="雨の日の通勤が楽しくなる新しい体験">雨の日の通勤が楽しくなる新しい体験</button>
+            <button type="button" class="sample-pill" data-goal="休日の午後にひとりで没頭できるクリエイティブ遊び">休日の午後にひとりで没頭できる遊び</button>
+            <button type="button" class="sample-pill" data-goal="地域の人がふらっと集まりたくなる場づくり">地域の人が集まりたくなる場づくり</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="run-section">
+        <button type="button" id="runCrossBtn" class="run-cross-btn">
+          <span aria-hidden="true">×</span>
+          <span>cross</span>
+        </button>
+        <div class="run-note" id="runNote">2枚の素材を選ぶと化学反応が始まります（1回 1 CREDIT 消費）</div>
+      </div>
+
+      <section class="reaction-stage" id="reactionStage" aria-live="polite">
+        <div class="collision-arena" id="collisionArena"></div>
+        <div class="reaction-status-text" id="reactionStatusText">素材を掛け合わせています...</div>
+        <div class="reaction-sub-text" id="reactionSubText">Human Intelligence × Artificial Intelligence</div>
+      </section>
+
+      <article class="idea-result-card" id="ideaResultCard" aria-live="polite">
+        <div class="idea-top-meta">
+          <span class="idea-tag">× IDEA</span>
+          <span class="idea-recipe-pill" id="ideaRecipePill">素材A × 素材B</span>
+        </div>
+
+        <div class="idea-visual-showcase">
+          <canvas id="ideaCanvas" class="idea-artwork-canvas" width="960" height="540" aria-label="生成された掛け合わせビジュアル"></canvas>
+        </div>
+
+        <h3 class="idea-title" id="ideaTitle"></h3>
+        <p class="idea-desc" id="ideaDesc"></p>
+        <div class="idea-novelty-box" id="ideaNovelty"></div>
+
+        <div class="idea-actions">
+          <button type="button" id="openRecipeCardBtn" class="btn-primary-sm">
+            <span>化学反応レシピカードを作成</span>
+          </button>
+          <button type="button" id="recombineIdeaBtn" class="btn-secondary-sm">
+            <span>このIDEAを素材にして再掛け合わせ</span>
+          </button>
+          <button type="button" id="quickDownloadBtn" class="btn-secondary-sm">
+            <span>画像を保存</span>
+          </button>
+        </div>
+
+        <div class="recipe-preview-drawer" id="recipePreviewDrawer">
+          <div class="recipe-url-bar">
+            <label for="recipeDestUrlInput" class="recipe-url-label">遷移先URL:</label>
+            <input
+              type="url"
+              id="recipeDestUrlInput"
+              class="recipe-url-input"
+              value="https://cross.example.com"
+              placeholder="https://your-cross-site.example.com"
+            />
+          </div>
+          <div class="recipe-canvas-frame">
+            <canvas id="recipeCanvas" width="800" height="1000"></canvas>
+          </div>
+          <div class="recipe-link-bar">
+            <span>フッターリンク:</span>
+            <a
+              id="recipeFooterLink"
+              class="recipe-footer-link"
+              href="https://cross.example.com"
+              target="_blank"
+              rel="noopener noreferrer"
+            >https://cross.example.com</a>
+          </div>
+          <div class="idea-actions">
+            <button type="button" id="saveRecipeFromPreviewBtn" class="btn-primary-sm">
+              <span>このレシピカードをPNGダウンロード</span>
+            </button>
+            <button type="button" id="copySummaryBtn" class="btn-secondary-sm">
+              <span>シェア用テキストをコピー</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <section class="panel" aria-labelledby="engineHeading">
+        <div class="panel-header">
+          <h2 id="engineHeading" class="panel-title">AIエンジン・API連携</h2>
+          <span id="detectedLangBadge" class="panel-sub">LANG: JA</span>
+        </div>
+
+        <div class="engine-toggle-row">
+          <span id="engineModeStatus" class="engine-badge">MODE: LOCAL MOCK (0円)</span>
+          <button type="button" id="toggleEngineModeBtn" class="slot-upload-btn">API接続モード切替</button>
+        </div>
+
+        <div class="engine-fields">
+          <div>
+            <label for="apiEndpointInput" class="engine-field-label">サーバーレス生成エンドポイント（Vercel Functions等）</label>
+            <input
+              type="url"
+              id="apiEndpointInput"
+              class="recipe-url-input"
+              style="width: 100%;"
+              placeholder="https://your-project.vercel.app/api/cross-generate"
+            />
+          </div>
+          <div>
+            <button type="button" id="togglePromptPreviewBtn" class="slot-upload-btn">自動言語追従プロンプトを表示</button>
+            <div id="promptPreviewBox" class="prompt-preview-box" style="display: none;"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section id="view-archive" style="display: none;" aria-labelledby="archiveHeading">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 id="archiveHeading" class="panel-title">ARCHIVE（生成履歴）</h2>
+          <span class="panel-sub" id="archiveCount">0 件</span>
+        </div>
+        <div id="archiveList" class="archive-list"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const DEFAULT_DEST_URL = "https://cross.example.com";
+    const CREDIT_STORAGE_KEY = "cross_credits_v1";
+
+    // アプリ全体の状態管理オブジェクト
+    const state = {
+      credits: 12,
+      imageA: null,
+      imageB: null,
+      slotTransform: {
+        A: { x: 0, y: 0, scale: 1 },
+        B: { x: 0, y: 0, scale: 1 }
+      },
+      currentIdea: null,
+      archives: [],
+      nextSlotTarget: "A",
+      splitOrientation: "horizontal",
+      recipeDestUrl: DEFAULT_DEST_URL,
+      useLiveApi: false,
+      apiEndpoint: ""
+    };
+
+    // 各スロット画像の Pan（X/Y移動）と Zoom（拡大縮小）を DOM に反映
+    function applySlotTransform(slot) {
+      const previewEl = slot === "A" ? dom.previewA : dom.previewB;
+      const zoomLabelEl = slot === "A" ? dom.zoomLabelA : dom.zoomLabelB;
+      const t = state.slotTransform[slot];
+      if (!t) return;
+      if (previewEl) {
+        const imgEl = previewEl.querySelector("img");
+        if (imgEl) {
+          imgEl.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.scale})`;
+          imgEl.style.transformOrigin = "center center";
+          imgEl.style.transition = "transform 140ms ease-out";
+        }
+      }
+      if (zoomLabelEl) {
+        zoomLabelEl.textContent = `${Math.round(t.scale * 100)}%`;
+      }
+    }
+
+    function resetSlotTransform(slot) {
+      state.slotTransform[slot] = { x: 0, y: 0, scale: 1 };
+      applySlotTransform(slot);
+    }
+
+    // 入力テキストから言語を簡易判定する関数
+    function detectInputLanguage(text) {
+      const sample = String(text || "").trim();
+      if (!sample) return { code: "ja", label: "Japanese (日本語)" };
+      if (/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(sample)) {
+        return { code: "ja", label: "Japanese (日本語)" };
+      }
+      if (/[\uAC00-\uD7AF]/.test(sample)) {
+        return { code: "ko", label: "Korean (한국어)" };
+      }
+      if (/[áéíóúüñ¿¡]/i.test(sample)) {
+        return { code: "es", label: "Spanish (Español)" };
+      }
+      if (/[àâçéèêëîïôùûüÿœ]/i.test(sample)) {
+        return { code: "fr", label: "French (Français)" };
+      }
+      return { code: "en", label: "English" };
+    }
+
+    // 入力素材・目的・判定言語からプロンプトを組み立てる関数
+    function buildCrossPrompt(imgA, imgB, goalText) {
+      const cleanGoal = (goalText || "").trim() || "掛け合わせて何を生み出す？";
+      const lang = detectInputLanguage(cleanGoal);
+      return [
+        "ROLE: You are cross, a Future Creating App combining Human Intelligence × Artificial Intelligence.",
+        `LANGUAGE RULE: Respond in ${lang.label} matching the user's input language.`,
+        `INPUT A: ${imgA ? imgA.name : "Image A"}`,
+        `INPUT B: ${imgB ? imgB.name : "Image B"}`,
+        `GOAL: ${cleanGoal}`,
+        "TASK: Do not merely merge two images; invent a novel, practical yet imaginative concept/object/experience that fulfills GOAL and render a cohesive hybrid visual artwork."
+      ].join("\n");
+    }
+
+    function normalizeDestUrl(raw) {
+      const trimmed = (raw || "").trim();
+      if (!trimmed) return DEFAULT_DEST_URL;
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return `https://${trimmed}`;
+    }
+
+    function syncRecipeDestUrl(rawValue, showMessage = false) {
+      const normalized = normalizeDestUrl(rawValue);
+      state.recipeDestUrl = normalized;
+      if (dom.recipeDestUrlInput && dom.recipeDestUrlInput.value !== rawValue) {
+        dom.recipeDestUrlInput.value = normalized;
+      }
+      if (dom.recipeFooterLink) {
+        dom.recipeFooterLink.href = normalized;
+        dom.recipeFooterLink.textContent = normalized;
+      }
+      if (showMessage) {
+        showToast("遷移先URLを更新しました");
+      }
+    }
+
+    // 生成履歴を保存するための IndexedDB ヘルパー群
+    const DB_NAME = "cross_prototype_db";
+    const DB_VERSION = 1;
+    const STORE_NAME = "ideas";
+
+    function openArchiveDB() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("IndexedDB not supported"));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            const store = db.createObjectStore(STORE_NAME, { keyPath: "id" });
+            store.createIndex("createdAt", "createdAt", { unique: false });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveIdeaToDB(record) {
+      try {
+        const db = await openArchiveDB();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).put(record);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (_err) {
+        state.archives.unshift(record);
+      }
+    }
+
+    async function loadArchivesFromDB() {
+      try {
+        const db = await openArchiveDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => {
+            const items = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+            state.archives = items;
+            resolve(items);
+          };
+          req.onerror = () => resolve(state.archives);
+        });
+      } catch (_err) {
+        return state.archives;
+      }
+    }
+
+    async function deleteIdeaFromDB(id) {
+      state.archives = state.archives.filter((item) => item.id !== id);
+      try {
+        const db = await openArchiveDB();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(id);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        });
+      } catch (_err) {
+        // 削除失敗時はメモリ上の配列更新のみ維持
+      }
+    }
+
+    // 主要な DOM 要素の参照まとめ
+    const dom = {
+      viewStudio: document.getElementById("view-studio"),
+      viewArchive: document.getElementById("view-archive"),
+      navTabs: document.querySelectorAll(".nav-tab"),
+      creditText: document.getElementById("creditText"),
+
+      slotCardA: document.getElementById("slotCardA"),
+      slotCardB: document.getElementById("slotCardB"),
+      hudA: document.getElementById("hudA"),
+      hudB: document.getElementById("hudB"),
+      zoomLabelA: document.getElementById("zoomLabelA"),
+      zoomLabelB: document.getElementById("zoomLabelB"),
+      crossStage: document.getElementById("crossStage"),
+      toggleSplitLayoutBtn: document.getElementById("toggleSplitLayoutBtn"),
+      splitLayoutIcon: document.getElementById("splitLayoutIcon"),
+      layoutModeLabel: document.getElementById("layoutModeLabel"),
+      previewA: document.getElementById("previewA"),
+      previewB: document.getElementById("previewB"),
+      fileInputA: document.getElementById("fileInputA"),
+      fileInputB: document.getElementById("fileInputB"),
+      swapSlotsBtn: document.getElementById("swapSlotsBtn"),
+
+      goalInput: document.getElementById("goalInput"),
+      goalPills: document.getElementById("goalPills"),
+      runCrossBtn: document.getElementById("runCrossBtn"),
+      runNote: document.getElementById("runNote"),
+
+      reactionStage: document.getElementById("reactionStage"),
+      collisionArena: document.getElementById("collisionArena"),
+      reactionStatusText: document.getElementById("reactionStatusText"),
+
+      ideaResultCard: document.getElementById("ideaResultCard"),
+      ideaRecipePill: document.getElementById("ideaRecipePill"),
+      ideaCanvas: document.getElementById("ideaCanvas"),
+      ideaTitle: document.getElementById("ideaTitle"),
+      ideaDesc: document.getElementById("ideaDesc"),
+      ideaNovelty: document.getElementById("ideaNovelty"),
+      openRecipeCardBtn: document.getElementById("openRecipeCardBtn"),
+      recombineIdeaBtn: document.getElementById("recombineIdeaBtn"),
+      quickDownloadBtn: document.getElementById("quickDownloadBtn"),
+
+      recipePreviewDrawer: document.getElementById("recipePreviewDrawer"),
+      recipeDestUrlInput: document.getElementById("recipeDestUrlInput"),
+      recipeFooterLink: document.getElementById("recipeFooterLink"),
+      recipeCanvas: document.getElementById("recipeCanvas"),
+      copySummaryBtn: document.getElementById("copySummaryBtn"),
+      saveRecipeFromPreviewBtn: document.getElementById("saveRecipeFromPreviewBtn"),
+
+      detectedLangBadge: document.getElementById("detectedLangBadge"),
+      engineModeStatus: document.getElementById("engineModeStatus"),
+      toggleEngineModeBtn: document.getElementById("toggleEngineModeBtn"),
+      apiEndpointInput: document.getElementById("apiEndpointInput"),
+      togglePromptPreviewBtn: document.getElementById("togglePromptPreviewBtn"),
+      promptPreviewBox: document.getElementById("promptPreviewBox"),
+
+      archiveCount: document.getElementById("archiveCount"),
+      archiveList: document.getElementById("archiveList"),
+      toast: document.getElementById("toast")
+    };
+
+    let toastTimer = null;
+    function showToast(message) {
+      dom.toast.textContent = message;
+      dom.toast.classList.add("is-visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        dom.toast.classList.remove("is-visible");
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function switchView(viewName) {
+      const isStudio = viewName === "studio";
+      dom.viewStudio.style.display = isStudio ? "" : "none";
+      dom.viewArchive.style.display = isStudio ? "none" : "";
+      dom.navTabs.forEach((tab) => {
+        tab.classList.toggle("is-active", tab.getAttribute("data-view") === viewName);
+      });
+    }
+
+    function updateCreditUI() {
+      dom.creditText.textContent = `${state.credits} CREDITS`;
+      try {
+        localStorage.setItem(CREDIT_STORAGE_KEY, String(state.credits));
+      } catch (_err) {
+        // ストレージ利用不可環境は無視
+      }
+    }
+
+    function loadSavedCredits() {
+      try {
+        const saved = localStorage.getItem(CREDIT_STORAGE_KEY);
+        if (saved !== null) {
+          const parsed = Number.parseInt(saved, 10);
+          if (Number.isFinite(parsed) && parsed >= 0) {
+            state.credits = parsed;
+          }
+        }
+      } catch (_err) {
+        // 初期値を維持
+      }
+    }
+
+    function syncEngineSettingsUI() {
+      const lang = detectInputLanguage(dom.goalInput ? dom.goalInput.value : "");
+      if (dom.detectedLangBadge) {
+        dom.detectedLangBadge.textContent = `LANG: ${lang.code.toUpperCase()}`;
+      }
+      if (dom.engineModeStatus) {
+        dom.engineModeStatus.textContent = state.useLiveApi
+          ? "MODE: SERVERLESS API"
+          : "MODE: LOCAL MOCK (0円)";
+      }
+      if (dom.promptPreviewBox && dom.promptPreviewBox.style.display !== "none") {
+        dom.promptPreviewBox.textContent = buildCrossPrompt(
+          state.imageA,
+          state.imageB,
+          dom.goalInput ? dom.goalInput.value : ""
+        );
+      }
+    }
+
+    function buildIdeaMetadata(imgA, imgB, goalText) {
+      const goal = (goalText || "").trim() || "新しい価値と体験を生み出す";
+      const patterns = [
+        {
+          title: `「${imgA.name}」×「${imgB.name}」の共鳴スタジオ`,
+          desc: `${imgA.name}が持つ空気感と${imgB.name}の構造を組み合わせ、「${goal}」を日常のワンシーンに落とし込むアイデアです。難しい操作を省き、触れた瞬間に感覚が切り替わる体験を設計します。`,
+          novelty: `掛け合わせの視点：${imgA.name}の情緒 × ${imgB.name}の仕組み → 「${goal}」への最短ルート`
+        },
+        {
+          title: `ポケットの中の${imgA.name}・${imgB.name}ラボ`,
+          desc: `${imgA.name}の情景をトリガーに${imgB.name}の要素が連鎖し、「${goal}」を誰でも軽やかに試せるプロトタイプ構想。小さな実験を積み重ねることで、自分だけの答えにたどり着けます。`,
+          novelty: `化学反応のポイント：異なる文脈の2つを衝突させ、「${goal}」を遊びへと変換`
+        },
+        {
+          title: `${imgA.name}と${imgB.name}が織りなす新習慣`,
+          desc: `「${goal}」という目的に対し、${imgA.name}の親しみやすさと${imgB.name}の奥行きを掛け合わせた新習慣デザイン。気負わず続けられるリズムを作ることで、毎日の景色を少しだけ変えていきます。`,
+          novelty: `発想の飛躍：${imgA.name} × ${imgB.name} の意外な接点から生まれる新しい手触り`
+        }
+      ];
+      const seed = (imgA.name.length * 7 + imgB.name.length * 13 + goal.length) % patterns.length;
+      return patterns[seed];
+    }
+
+    // サーバーレスAPIまたはローカル生成でアイデアメタデータを取得
+    async function requestIdeaSynthesis(imgA, imgB, goalText, promptText) {
+      const endpoint = (dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint || "").trim();
+      if (state.useLiveApi && endpoint) {
+        try {
+          const res = await fetch(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              imageA: imgA.name,
+              imageB: imgB.name,
+              goal: goalText,
+              prompt: promptText
+            })
+          });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status}`);
+          }
+          const data = await res.json();
+          if (data && (data.title || data.desc)) {
+            const base = buildIdeaMetadata(imgA, imgB, goalText);
+            return {
+              ...base,
+              title: data.title || base.title,
+              desc: data.desc || base.desc,
+              novelty: data.novelty || base.novelty,
+              remoteImageUrl: data.imageUrl || null
+            };
+          }
+        } catch (err) {
+          showToast(`API応答エラーのためローカル生成に切替 (${err.message})`);
+        }
+      }
+      return buildIdeaMetadata(imgA, imgB, goalText);
+    }
+
+    // 2分割ステージの横並び / 上下並びを同期
+    function syncSplitLayoutUI(showMessage = false) {
+      const stageEl = document.getElementById("crossStage");
+      const toggleBtn = document.getElementById("toggleSplitLayoutBtn");
+      const iconEl = document.getElementById("splitLayoutIcon");
+      const labelEl = document.getElementById("layoutModeLabel");
+      const isVertical = state.splitOrientation === "vertical";
+
+      if (stageEl) {
+        stageEl.classList.toggle("is-vertical-stack", isVertical);
+        stageEl.style.gridTemplateColumns = isVertical ? "minmax(0, 1fr)" : "repeat(2, minmax(0, 1fr))";
+        stageEl.style.gridTemplateRows = isVertical ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)";
+      }
+      if (toggleBtn) {
+        toggleBtn.setAttribute("aria-pressed", String(isVertical));
+      }
+      if (labelEl) {
+        labelEl.textContent = isVertical ? "上下並び" : "横並び";
+      }
+      if (iconEl) {
+        iconEl.innerHTML = isVertical
+          ? '<rect x="3" y="4" width="14" height="4.5" rx="1.6" /><rect x="3" y="11.5" width="14" height="4.5" rx="1.6" />'
+          : '<rect x="2.5" y="2.5" width="6" height="15" rx="1.5" /><rect x="11.5" y="2.5" width="6" height="15" rx="1.5" />';
+      }
+
+      if (showMessage) {
+        showToast(isVertical ? "上下（横型2段）の配置に切り替えました" : "左右（縦型2列）の配置に切り替えました");
+      }
+    }
+
+    function toggleSplitOrientation() {
+      state.splitOrientation = state.splitOrientation === "horizontal" ? "vertical" : "horizontal";
+      syncSplitLayoutUI(true);
+    }
+
+    window.toggleSplitOrientation = toggleSplitOrientation;
+
+    function setSlotImage(slot, imgObj) {
+      resetSlotTransform(slot);
+      if (slot === "A") {
+        state.imageA = imgObj;
+        dom.previewA.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" />`;
+        dom.slotCardA.classList.add("has-image");
+      } else {
+        state.imageB = imgObj;
+        dom.previewB.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" />`;
+        dom.slotCardB.classList.add("has-image");
+      }
+      applySlotTransform(slot);
+      syncEngineSettingsUI();
+    }
+
+    function handleFileUpload(slot, file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("画像ファイルを選択してください");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setSlotImage(slot, {
+          name: file.name.replace(/\.[^/.]+$/, ""),
+          src: e.target.result
+        });
+        showToast(`IMAGE ${slot} に画像を読み込みました`);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadImageElement(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    // 2枚の画像と中央の × マークを合成してアイデアキャンバスに描画
+    async function renderIdeaArtworkCanvas(canvas, imgA, imgB) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      const [elA, elB] = await Promise.all([
+        loadImageElement(imgA.src),
+        loadImageElement(imgB.src)
+      ]);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+
+      if (elA) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(120, 115, 310, 310, 36);
+        ctx.clip();
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(elA, 120, 115, 310, 310);
+        ctx.restore();
+      }
+
+      if (elB) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(530, 115, 310, 310, 36);
+        ctx.clip();
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(elB, 530, 115, 310, 310);
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, 126, 0, Math.PI * 2);
+      ctx.clip();
+      if (elA) {
+        ctx.globalAlpha = 0.78;
+        ctx.drawImage(elA, cx - 135, cy - 135, 270, 270);
+      }
+      if (elB) {
+        ctx.globalCompositeOperation = "screen";
+        ctx.globalAlpha = 0.78;
+        ctx.drawImage(elB, cx - 135, cy - 135, 270, 270);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.lineCap = "round";
+      const arm = 64;
+
+      const grad1 = ctx.createLinearGradient(-arm, -arm, arm, arm);
+      grad1.addColorStop(0, "rgba(190, 196, 204, 0.75)");
+      grad1.addColorStop(0.5, "rgba(255, 255, 255, 0.98)");
+      grad1.addColorStop(1, "rgba(160, 168, 178, 0.72)");
+      ctx.strokeStyle = grad1;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(-arm, -arm);
+      ctx.lineTo(arm, arm);
+      ctx.stroke();
+
+      const grad2 = ctx.createLinearGradient(arm, -arm, -arm, arm);
+      grad2.addColorStop(0, "rgba(165, 172, 182, 0.75)");
+      grad2.addColorStop(0.5, "rgba(255, 255, 255, 0.98)");
+      grad2.addColorStop(1, "rgba(190, 196, 204, 0.72)");
+      ctx.strokeStyle = grad2;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(arm, -arm);
+      ctx.lineTo(-arm, arm);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function playCollisionAnimation(imgA, imgB) {
+      return new Promise((resolve) => {
+        dom.ideaResultCard.classList.remove("is-visible");
+        dom.recipePreviewDrawer.classList.remove("is-open");
+        dom.reactionStage.classList.add("is-active");
+        dom.reactionStatusText.textContent = `「${imgA.name}」×「${imgB.name}」化学反応中...`;
+
+        dom.collisionArena.innerHTML = `
+          <img src="${escapeHtml(imgA.src)}" alt="" class="collider-thumb collider-left" />
+          <div class="spark-ring"></div>
+          <img src="${escapeHtml(imgB.src)}" alt="" class="collider-thumb collider-right" />
+        `;
+
+        setTimeout(() => {
+          dom.reactionStatusText.textContent = "新しいアイデアビジュアルが生成されました";
+        }, 620);
+
+        setTimeout(() => {
+          dom.reactionStage.classList.remove("is-active");
+          resolve();
+        }, 980);
+      });
+    }
+
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
+      const chars = Array.from(text);
+      let line = "";
+      let currentY = y;
+      let lineCount = 0;
+
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        if (ctx.measureText(testLine).width > maxWidth && line !== "") {
+          ctx.fillText(line, x, currentY);
+          line = chars[i];
+          currentY += lineHeight;
+          lineCount++;
+          if (lineCount >= maxLines - 1) {
+            break;
+          }
+        } else {
+          line = testLine;
+        }
+      }
+      if (line && lineCount < maxLines) {
+        const remaining = chars.slice(line.length).length > 0 && lineCount === maxLines - 1
+          ? `${line.slice(0, Math.max(0, line.length - 1))}…`
+          : line;
+        ctx.fillText(remaining, x, currentY);
+      }
+      return currentY + lineHeight;
+    }
+
+    async function renderRecipeCardCanvas(idea) {
+      const canvas = dom.recipeCanvas;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.fillStyle = "#f4f5f7";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(28, 28, w - 56, h - 56, 28);
+      ctx.fill();
+
+      ctx.strokeStyle = "#e2e4e8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(28, 28, w - 56, h - 56, 28);
+      ctx.stroke();
+
+      ctx.fillStyle = "#111214";
+      ctx.beginPath();
+      ctx.roundRect(60, 60, 36, 36, 10);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "300 22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("×", 78, 79);
+
+      ctx.fillStyle = "#141517";
+      ctx.font = "600 22px sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("cross", 108, 79);
+
+      ctx.fillStyle = "#5a5e66";
+      ctx.font = "600 13px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("CHEMICAL REACTION RECIPE", w - 60, 79);
+
+      const [elA, elB, elIdea] = await Promise.all([
+        loadImageElement(idea.imageA.src),
+        loadImageElement(idea.imageB.src),
+        loadImageElement(idea.ideaDataUrl)
+      ]);
+
+      const boxSize = 230;
+      const boxY = 122;
+      const leftX = 84;
+      const rightX = w - 84 - boxSize;
+
+      [
+        { img: elA, label: `A: ${idea.imageA.name}`, x: leftX },
+        { img: elB, label: `B: ${idea.imageB.name}`, x: rightX }
+      ].forEach((item) => {
+        ctx.fillStyle = "#f4f5f7";
+        ctx.beginPath();
+        ctx.roundRect(item.x, boxY, boxSize, boxSize, 18);
+        ctx.fill();
+
+        if (item.img) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(item.x + 10, boxY + 10, boxSize - 20, boxSize - 44, 12);
+          ctx.clip();
+          ctx.drawImage(item.img, item.x + 10, boxY + 10, boxSize - 20, boxSize - 44);
+          ctx.restore();
+        }
+
+        ctx.fillStyle = "#141517";
+        ctx.font = "600 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(item.label.slice(0, 18), item.x + boxSize / 2, boxY + boxSize - 12);
+      });
+
+      ctx.fillStyle = "#141517";
+      ctx.font = "300 34px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("×", w / 2, boxY + boxSize / 2);
+
+      ctx.fillStyle = "#5a5e66";
+      ctx.font = "600 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(idea.goal || "新しいアイデアの創出", w / 2, 392);
+
+      if (elIdea) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(84, 424, w - 168, 228, 16);
+        ctx.clip();
+        ctx.drawImage(elIdea, 84, 424, w - 168, 228);
+        ctx.restore();
+      }
+
+      ctx.fillStyle = "#141517";
+      ctx.font = "700 22px sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      const afterTitleY = drawWrappedText(ctx, idea.title, 64, 668, w - 128, 30, 2);
+
+      ctx.fillStyle = "#5a5e66";
+      ctx.font = "400 15px sans-serif";
+      drawWrappedText(ctx, idea.desc, 64, afterTitleY + 6, w - 128, 24, 3);
+
+      const footerY = h - 108;
+      ctx.fillStyle = "#111214";
+      ctx.beginPath();
+      ctx.roundRect(28, footerY, w - 56, 80, 20);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "500 14px sans-serif";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Future Creating App", 56, footerY + 40);
+
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 16px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText("× cross", w - 56, footerY + 40);
+    }
+
+    function displayIdea(idea) {
+      state.currentIdea = idea;
+      dom.ideaRecipePill.textContent = `${idea.imageA.name} × ${idea.imageB.name}`;
+      dom.ideaTitle.textContent = idea.title;
+      dom.ideaDesc.textContent = idea.desc;
+      dom.ideaNovelty.textContent = idea.novelty;
+      dom.ideaResultCard.classList.add("is-visible");
+      dom.recipePreviewDrawer.classList.remove("is-open");
+      dom.ideaResultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    async function runCrossGeneration() {
+      if (!state.imageA || !state.imageB) {
+        showToast("IMAGE A と IMAGE B の両方を選んでください");
+        return;
+      }
+      if (state.credits <= 0) {
+        showToast("クレジット残高が 0 です");
+        return;
+      }
+
+      dom.runCrossBtn.disabled = true;
+      state.credits -= 1;
+      updateCreditUI();
+
+      await playCollisionAnimation(state.imageA, state.imageB);
+
+      const now = Date.now();
+      const goalEl = dom.goalInput || document.getElementById("goalInput");
+      const rawGoal = goalEl ? goalEl.value : "";
+      const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
+      const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
+      await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
+      const ideaDataUrl = dom.ideaCanvas.toDataURL("image/png");
+
+      const record = {
+        id: `idea_${now}_${Math.random().toString(36).slice(2, 7)}`,
+        createdAt: now,
+        imageA: { ...state.imageA },
+        imageB: { ...state.imageB },
+        goal: rawGoal.trim(),
+        title: meta.title,
+        desc: meta.desc,
+        novelty: meta.novelty,
+        ideaDataUrl
+      };
+
+      await saveIdeaToDB(record);
+      await loadArchivesFromDB();
+      renderArchiveList();
+      displayIdea(record);
+
+      dom.runCrossBtn.disabled = false;
+    }
+
+    function downloadDataUrl(dataUrl, filename) {
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+
+    function renderArchiveList() {
+      const items = state.archives;
+      dom.archiveCount.textContent = `${items.length} 件`;
+
+      if (!items.length) {
+        dom.archiveList.innerHTML = `
+          <div class="empty-state">
+            まだ ARCHIVE に保存された IDEA はありません。<br />
+            STUDIO で2つの画像を掛け合わせて <strong>cross</strong> を押してみましょう。
+          </div>
+        `;
+        return;
+      }
+
+      dom.archiveList.innerHTML = "";
+      items.forEach((item) => {
+        const card = document.createElement("article");
+        card.className = "archive-card";
+        const dateStr = new Date(item.createdAt).toLocaleString("ja-JP", {
+          month: "numeric",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+
+        card.innerHTML = `
+          <div class="archive-card-top">
+            <div class="archive-pair">
+              <img src="${escapeHtml(item.imageA.src)}" alt="${escapeHtml(item.imageA.name)}" />
+              <span>${escapeHtml(item.imageA.name)}</span>
+              <span>×</span>
+              <img src="${escapeHtml(item.imageB.src)}" alt="${escapeHtml(item.imageB.name)}" />
+              <span>${escapeHtml(item.imageB.name)}</span>
+            </div>
+            <span class="archive-date">${escapeHtml(dateStr)}</span>
+          </div>
+          <h3 class="archive-idea-title">${escapeHtml(item.title)}</h3>
+          <p class="archive-idea-desc">${escapeHtml(item.desc)}</p>
+          <div class="archive-actions">
+            <button type="button" class="btn-primary-sm" data-action="reuse-idea" data-id="${escapeHtml(item.id)}">このIDEAを再掛け合わせ</button>
+            <button type="button" class="btn-secondary-sm" data-action="reuse-pair" data-id="${escapeHtml(item.id)}">素材ペアを呼出</button>
+            <button type="button" class="btn-secondary-sm" data-action="delete" data-id="${escapeHtml(item.id)}">削除</button>
+          </div>
+        `;
+        dom.archiveList.appendChild(card);
+      });
+    }
+
+    // 各種 UI イベントリスナーを設定
+    function bindEvents() {
+      dom.navTabs.forEach((tab) => {
+        tab.addEventListener("click", () => switchView(tab.getAttribute("data-view")));
+      });
+
+      const slotConfigs = [
+        { slot: "A", preview: dom.previewA, card: dom.slotCardA, input: dom.fileInputA },
+        { slot: "B", preview: dom.previewB, card: dom.slotCardB, input: dom.fileInputB }
+      ];
+
+      slotConfigs.forEach(({ slot, preview, card, input }) => {
+        if (preview && input) {
+          preview.addEventListener("click", () => {
+            input.click();
+          });
+          preview.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              input.click();
+            }
+          });
+          input.addEventListener("change", (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) {
+              handleFileUpload(slot, file);
+            }
+          });
+        }
+
+        if (card) {
+          card.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            card.classList.add("is-dragover");
+          });
+          card.addEventListener("dragleave", () => {
+            card.classList.remove("is-dragover");
+          });
+          card.addEventListener("drop", (e) => {
+            e.preventDefault();
+            card.classList.remove("is-dragover");
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) {
+              handleFileUpload(slot, file);
+            }
+          });
+        }
+      });
+
+      // スロット HUD ボタン（移動・拡大縮小・リセット・画像変更）のイベント処理
+      [dom.hudA, dom.hudB].forEach((hudEl) => {
+        if (!hudEl) return;
+        hudEl.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-hud]");
+          if (!btn) return;
+          e.stopPropagation();
+
+          const slot = btn.getAttribute("data-slot");
+          const action = btn.getAttribute("data-hud");
+          const t = state.slotTransform[slot];
+          if (!slot || !t) return;
+
+          if (action === "move") {
+            const dx = Number.parseFloat(btn.getAttribute("data-dx") || "0");
+            const dy = Number.parseFloat(btn.getAttribute("data-dy") || "0");
+            t.x = Math.max(-120, Math.min(120, t.x + dx));
+            t.y = Math.max(-120, Math.min(120, t.y + dy));
+            applySlotTransform(slot);
+          } else if (action === "zoom") {
+            const delta = Number.parseFloat(btn.getAttribute("data-delta") || "0");
+            t.scale = Math.max(0.6, Math.min(2.5, Number((t.scale + delta).toFixed(2))));
+            applySlotTransform(slot);
+          } else if (action === "reset") {
+            resetSlotTransform(slot);
+            showToast(`IMAGE ${slot} の位置と倍率をリセットしました`);
+          } else if (action === "change") {
+            const inputEl = slot === "A" ? dom.fileInputA : dom.fileInputB;
+            if (inputEl) inputEl.click();
+          }
+        });
+      });
+
+      if (dom.swapSlotsBtn) {
+        dom.swapSlotsBtn.addEventListener("click", () => {
+          const prevA = state.imageA;
+          const prevB = state.imageB;
+          if (prevA && prevB) {
+            setSlotImage("A", prevB);
+            setSlotImage("B", prevA);
+            showToast("画像Aと画像Bを入れ替えました");
+          } else {
+            showToast("画像Aと画像Bの両方がセットされていると入れ替えられます");
+          }
+        });
+      }
+
+      if (dom.goalPills && dom.goalInput) {
+        dom.goalPills.addEventListener("click", (e) => {
+          const pill = e.target.closest("button[data-goal]");
+          if (!pill) return;
+          dom.goalInput.value = pill.getAttribute("data-goal") || "";
+          syncEngineSettingsUI();
+        });
+        dom.goalInput.addEventListener("input", () => {
+          syncEngineSettingsUI();
+        });
+      }
+
+      if (dom.toggleSplitLayoutBtn) {
+        dom.toggleSplitLayoutBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          toggleSplitOrientation();
+        });
+      }
+
+      if (dom.toggleEngineModeBtn) {
+        dom.toggleEngineModeBtn.addEventListener("click", () => {
+          state.useLiveApi = !state.useLiveApi;
+          syncEngineSettingsUI();
+          showToast(state.useLiveApi ? "SERVERLESS API モードに切替" : "LOCAL MOCK (0円) モードに切替");
+        });
+      }
+
+      if (dom.togglePromptPreviewBtn && dom.promptPreviewBox) {
+        dom.togglePromptPreviewBtn.addEventListener("click", () => {
+          const isHidden = dom.promptPreviewBox.style.display === "none";
+          dom.promptPreviewBox.style.display = isHidden ? "block" : "none";
+          if (isHidden) {
+            syncEngineSettingsUI();
+          }
+        });
+      }
+
+      dom.runCrossBtn.addEventListener("click", runCrossGeneration);
+
+      dom.openRecipeCardBtn.addEventListener("click", async () => {
+        if (!state.currentIdea) return;
+        await renderRecipeCardCanvas(state.currentIdea);
+        dom.recipePreviewDrawer.classList.add("is-open");
+        dom.recipePreviewDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+
+      if (dom.recipeDestUrlInput) {
+        dom.recipeDestUrlInput.addEventListener("change", (e) => {
+          syncRecipeDestUrl(e.target.value, true);
+        });
+        dom.recipeDestUrlInput.addEventListener("blur", (e) => {
+          syncRecipeDestUrl(e.target.value, false);
+        });
+      }
+
+      dom.saveRecipeFromPreviewBtn.addEventListener("click", async () => {
+        if (!state.currentIdea) return;
+        await renderRecipeCardCanvas(state.currentIdea);
+        const dataUrl = dom.recipeCanvas.toDataURL("image/png");
+        downloadDataUrl(dataUrl, `cross-recipe-${Date.now()}.png`);
+        showToast("化学反応レシピカード（PNG）を保存しました");
+      });
+
+      dom.quickDownloadBtn.addEventListener("click", () => {
+        if (!state.currentIdea || !state.currentIdea.ideaDataUrl) return;
+        downloadDataUrl(state.currentIdea.ideaDataUrl, `cross-idea-${Date.now()}.png`);
+        showToast("生成画像を保存しました");
+      });
+
+      dom.copySummaryBtn.addEventListener("click", async () => {
+        if (!state.currentIdea) return;
+        const idea = state.currentIdea;
+        const text = `× cross（Future Creating App）\n${idea.imageA.name} × ${idea.imageB.name} → ${idea.title}\n${idea.desc}\n${state.recipeDestUrl}`;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast("シェア用テキストをコピーしました");
+        } catch (_err) {
+          showToast("コピーに失敗しました");
+        }
+      });
+
+      dom.recombineIdeaBtn.addEventListener("click", () => {
+        if (!state.currentIdea) return;
+        setSlotImage("A", {
+          name: state.currentIdea.title,
+          src: state.currentIdea.ideaDataUrl
+        });
+        state.nextSlotTarget = "B";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        showToast("生成されたIDEAを IMAGE A にセットしました。IMAGE B を選んで再掛け合わせ！");
+      });
+
+      dom.archiveList.addEventListener("click", async (e) => {
+        const btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+        const target = state.archives.find((item) => item.id === id);
+        if (!target) return;
+
+        if (action === "reuse-idea") {
+          switchView("studio");
+          setSlotImage("A", { name: target.title, src: target.ideaDataUrl });
+          state.nextSlotTarget = "B";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          showToast("ARCHIVEのIDEAを IMAGE A にセットしました");
+        } else if (action === "reuse-pair") {
+          switchView("studio");
+          setSlotImage("A", target.imageA);
+          setSlotImage("B", target.imageB);
+          if (target.goal) dom.goalInput.value = target.goal;
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          showToast("過去の素材ペアを呼び出しました");
+        } else if (action === "delete") {
+          await deleteIdeaFromDB(id);
+          renderArchiveList();
+          showToast("履歴から削除しました");
+        }
+      });
+    }
+
+    async function initApp() {
+      loadSavedCredits();
+      syncSplitLayoutUI(false);
+      syncRecipeDestUrl(DEFAULT_DEST_URL, false);
+      updateCreditUI();
+      syncEngineSettingsUI();
+      bindEvents();
+      await loadArchivesFromDB();
+      renderArchiveList();
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
