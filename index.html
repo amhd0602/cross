@@ -948,7 +948,7 @@
         </div>
         <div>
           <h1 class="brand-wordmark">cross</h1>
-          <p class="brand-tagline">HI × AI</p>
+          <p class="brand-tagline">Future Creating App</p>
         </div>
       </div>
 
@@ -1029,24 +1029,14 @@
       </section>
 
       <section class="panel" aria-labelledby="goalHeading">
-        <div class="panel-header">
-          <h2 id="goalHeading" class="panel-title">2. 掛け合わせて何を生み出す？</h2>
-          <span class="panel-sub">目的・テーマ</span>
-        </div>
-
         <div class="goal-input-wrap">
           <input
             type="text"
             id="goalInput"
             class="goal-input"
             maxlength="120"
-            placeholder="例：雨の日の通勤が楽しくなる新しいプロダクト / 子どもが夢中になる新しい遊び"
+            placeholder="掛け合わせて何を生み出す？"
           />
-          <div class="sample-goals" id="goalPills">
-            <button type="button" class="sample-pill" data-goal="雨の日の通勤が楽しくなる新しい体験">雨の日の通勤が楽しくなる新しい体験</button>
-            <button type="button" class="sample-pill" data-goal="休日の午後にひとりで没頭できるクリエイティブ遊び">休日の午後にひとりで没頭できる遊び</button>
-            <button type="button" class="sample-pill" data-goal="地域の人がふらっと集まりたくなる場づくり">地域の人が集まりたくなる場づくり</button>
-          </div>
         </div>
       </section>
 
@@ -1514,7 +1504,6 @@
         iconEl.setAttribute("width", "28");
         iconEl.setAttribute("height", "28");
         iconEl.setAttribute("viewBox", "0 0 28 28");
-        // 2つの長方形の間隔を狭めつつ、全体の外枠（x/y: 4..24、幅/高さ: 20）を正方形に維持
         iconEl.innerHTML = isVertical
           ? '<rect x="4" y="4" width="20" height="9.2" rx="2" /><rect x="4" y="14.8" width="20" height="9.2" rx="2" />'
           : '<rect x="4" y="4" width="9.2" height="20" rx="2" /><rect x="14.8" y="4" width="9.2" height="20" rx="2" />';
@@ -2008,6 +1997,9 @@
           dom.goalInput.value = pill.getAttribute("data-goal") || "";
           syncEngineSettingsUI();
         });
+      }
+
+      if (dom.goalInput) {
         dom.goalInput.addEventListener("input", () => {
           syncEngineSettingsUI();
         });
