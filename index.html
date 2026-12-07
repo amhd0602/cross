@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -6,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>cross — Future Creating App</title>
   <style>
-    /* テーマカラーや角丸・アニメーションなどのデザイン変数定義 */
     :root {
       --bg-page: #f5f6f7;
       --bg-card: #ffffff;
@@ -205,7 +203,6 @@
       transform: scale(0.96);
     }
 
-    /* 画像A・画像Bを収める正方形2分割ステージ */
     .cross-stage {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -266,7 +263,6 @@
       border-bottom: none;
     }
 
-    /* 正方形中央に配置する背景透過の × アイコン */
     .stage-center-cross {
       position: absolute;
       left: 50%;
@@ -298,24 +294,32 @@
       filter: brightness(0.97);
     }
 
-    /* 画像セット時にスロット下部に表示するフローティング HUD */
     .slot-hud {
-      display: none;
+      position: relative;
+      display: flex;
+      flex-shrink: 0;
       align-items: center;
       justify-content: center;
-      flex-wrap: wrap;
-      gap: 4px;
-      margin-top: 8px;
-      padding: 5px 8px;
+      flex-wrap: nowrap;
+      gap: 2px;
+      margin-top: 6px;
+      padding: 4px 6px;
       border-radius: var(--radius-pill);
-      background: rgba(29, 32, 36, 0.88);
+      background: rgba(29, 32, 36, 0.94);
       color: #ffffff;
       backdrop-filter: blur(8px);
-      z-index: 3;
+      z-index: 25;
+      max-width: 100%;
+      overflow-x: auto;
+      pointer-events: auto;
     }
 
-    .slot-card.has-image .slot-hud {
-      display: flex;
+    .slot-card.has-image .slot-hud,
+    .slot-card.is-hud-visible .slot-hud,
+    .cross-stage .slot-hud {
+      display: flex !important;
+      visibility: visible !important;
+      opacity: 1 !important;
     }
 
     .hud-btn {
@@ -367,7 +371,7 @@
       overflow: hidden;
       cursor: pointer;
       position: relative;
-      color: #ffffff;
+      color: #2d3135;
     }
 
     .slot-preview img {
@@ -376,6 +380,13 @@
       object-fit: cover;
       border-radius: 8px;
       display: block;
+    }
+
+    .slot-empty-hint {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      line-height: 1.5;
     }
 
     .swap-btn {
@@ -623,20 +634,10 @@
       gap: 6px;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      letter-spacing: 0.04em;
       background: var(--accent-black);
       color: var(--accent-white);
-      padding: 4px 11px;
-      border-radius: var(--radius-pill);
-    }
-
-    .idea-recipe-pill {
-      font-size: 11px;
-      color: var(--text-secondary);
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-light);
-      padding: 4px 10px;
+      padding: 4px 12px;
       border-radius: var(--radius-pill);
     }
 
@@ -1015,17 +1016,16 @@
         </div>
 
         <div class="cross-stage" id="crossStage">
-          <div class="slot-card" id="slotCardA" data-slot="A">
-            <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード"></div>
+          <div class="slot-card is-hud-visible" id="slotCardA" data-slot="A">
+            <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード">
+              <span class="slot-empty-hint">IMAGE A<br />クリックまたはドロップ</span>
+            </div>
             <div class="slot-hud" id="hudA" aria-label="画像Aの調整HUD">
               <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="-10" data-dy="0" title="左へ移動">←</button>
               <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="10" data-dy="0" title="右へ移動">→</button>
               <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="0" data-dy="-10" title="上へ移動">↑</button>
               <button type="button" class="hud-btn" data-slot="A" data-hud="move" data-dx="0" data-dy="10" title="下へ移動">↓</button>
-              <button type="button" class="hud-btn" data-slot="A" data-hud="zoom" data-delta="0.15" title="拡大">+</button>
-              <button type="button" class="hud-btn" data-slot="A" data-hud="zoom" data-delta="-0.15" title="縮小">−</button>
-              <span class="hud-zoom-label" id="zoomLabelA">100%</span>
-              <button type="button" class="hud-btn" data-slot="A" data-hud="reset" title="位置・倍率をリセット">↺</button>
+              <button type="button" class="hud-btn" data-slot="A" data-hud="reset" title="位置をリセット">↺</button>
               <button type="button" class="hud-btn" data-slot="A" data-hud="change" title="画像を変更">変更</button>
             </div>
             <input type="file" id="fileInputA" accept="image/*" hidden />
@@ -1051,24 +1051,21 @@
                   <stop offset="100%" stop-color="#b4b9c2" stop-opacity="0.92" />
                 </linearGradient>
               </defs>
-              <!-- 後ろ側の斜線（右上→左下） -->
               <line x1="98" y1="22" x2="22" y2="98" stroke="url(#crossMetalSlash2)" stroke-width="3.6" stroke-linecap="butt" />
-              <!-- 手前側の斜線（左上→右下・中央白ハイライト） -->
               <line x1="20" y1="20" x2="100" y2="100" stroke="url(#crossMetalSlash1)" stroke-width="3.8" stroke-linecap="butt" />
             </svg>
           </div>
 
-          <div class="slot-card" id="slotCardB" data-slot="B">
-            <div class="slot-preview" id="previewB" tabindex="0" role="button" aria-label="画像Bを選択またはアップロード"></div>
+          <div class="slot-card is-hud-visible" id="slotCardB" data-slot="B">
+            <div class="slot-preview" id="previewB" tabindex="0" role="button" aria-label="画像Bを選択またはアップロード">
+              <span class="slot-empty-hint">IMAGE B<br />クリックまたはドロップ</span>
+            </div>
             <div class="slot-hud" id="hudB" aria-label="画像Bの調整HUD">
               <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="-10" data-dy="0" title="左へ移動">←</button>
               <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="10" data-dy="0" title="右へ移動">→</button>
               <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="0" data-dy="-10" title="上へ移動">↑</button>
               <button type="button" class="hud-btn" data-slot="B" data-hud="move" data-dx="0" data-dy="10" title="下へ移動">↓</button>
-              <button type="button" class="hud-btn" data-slot="B" data-hud="zoom" data-delta="0.15" title="拡大">+</button>
-              <button type="button" class="hud-btn" data-slot="B" data-hud="zoom" data-delta="-0.15" title="縮小">−</button>
-              <span class="hud-zoom-label" id="zoomLabelB">100%</span>
-              <button type="button" class="hud-btn" data-slot="B" data-hud="reset" title="位置・倍率をリセット">↺</button>
+              <button type="button" class="hud-btn" data-slot="B" data-hud="reset" title="位置をリセット">↺</button>
               <button type="button" class="hud-btn" data-slot="B" data-hud="change" title="画像を変更">変更</button>
             </div>
             <input type="file" id="fileInputB" accept="image/*" hidden />
@@ -1114,8 +1111,7 @@
 
       <article class="idea-result-card" id="ideaResultCard" aria-live="polite">
         <div class="idea-top-meta">
-          <span class="idea-tag">× IDEA</span>
-          <span class="idea-recipe-pill" id="ideaRecipePill">素材A × 素材B</span>
+          <span class="idea-tag">Idea</span>
         </div>
 
         <div class="idea-visual-showcase">
@@ -1220,14 +1216,13 @@
     const DEFAULT_DEST_URL = "https://cross.example.com";
     const CREDIT_STORAGE_KEY = "cross_credits_v1";
 
-    // アプリ全体の状態管理オブジェクト
     const state = {
       credits: 12,
       imageA: null,
       imageB: null,
       slotTransform: {
-        A: { x: 0, y: 0, scale: 1 },
-        B: { x: 0, y: 0, scale: 1 }
+        A: { x: 0, y: 0 },
+        B: { x: 0, y: 0 }
       },
       currentIdea: null,
       archives: [],
@@ -1238,31 +1233,43 @@
       apiEndpoint: ""
     };
 
-    // 各スロット画像の Pan（X/Y移動）と Zoom（拡大縮小）を DOM に反映
+    // 各スロット画像の Pan（X/Y移動）を DOM に反映
     function applySlotTransform(slot) {
       const previewEl = slot === "A" ? dom.previewA : dom.previewB;
-      const zoomLabelEl = slot === "A" ? dom.zoomLabelA : dom.zoomLabelB;
       const t = state.slotTransform[slot];
       if (!t) return;
       if (previewEl) {
         const imgEl = previewEl.querySelector("img");
         if (imgEl) {
-          imgEl.style.transform = `translate(${t.x}px, ${t.y}px) scale(${t.scale})`;
+          imgEl.style.transform = `translate(${t.x}px, ${t.y}px)`;
           imgEl.style.transformOrigin = "center center";
           imgEl.style.transition = "transform 140ms ease-out";
         }
       }
-      if (zoomLabelEl) {
-        zoomLabelEl.textContent = `${Math.round(t.scale * 100)}%`;
-      }
     }
 
     function resetSlotTransform(slot) {
-      state.slotTransform[slot] = { x: 0, y: 0, scale: 1 };
+      state.slotTransform[slot] = { x: 0, y: 0 };
       applySlotTransform(slot);
     }
 
-    // 入力テキストから言語を簡易判定する関数
+    function ensureSlotHudsVisible() {
+      [
+        { card: dom.slotCardA, hud: dom.hudA },
+        { card: dom.slotCardB, hud: dom.hudB }
+      ].forEach(({ card, hud }) => {
+        if (card) {
+          card.classList.add("is-hud-visible");
+        }
+        if (hud) {
+          hud.style.display = "flex";
+          hud.style.visibility = "visible";
+          hud.style.opacity = "1";
+          hud.style.zIndex = "25";
+        }
+      });
+    }
+
     function detectInputLanguage(text) {
       const sample = String(text || "").trim();
       if (!sample) return { code: "ja", label: "Japanese (日本語)" };
@@ -1281,7 +1288,6 @@
       return { code: "en", label: "English" };
     }
 
-    // 入力素材・目的・判定言語からプロンプトを組み立てる関数
     function buildCrossPrompt(imgA, imgB, goalText) {
       const cleanGoal = (goalText || "").trim() || "掛け合わせて何を生み出す？";
       const lang = detectInputLanguage(cleanGoal);
@@ -1317,7 +1323,6 @@
       }
     }
 
-    // 生成履歴を保存するための IndexedDB ヘルパー群
     const DB_NAME = "cross_prototype_db";
     const DB_VERSION = 1;
     const STORE_NAME = "ideas";
@@ -1384,11 +1389,10 @@
           tx.onerror = () => resolve();
         });
       } catch (_err) {
-        // 削除失敗時はメモリ上の配列更新のみ維持
+        // ignore
       }
     }
 
-    // 主要な DOM 要素の参照まとめ
     const dom = {
       viewStudio: document.getElementById("view-studio"),
       viewArchive: document.getElementById("view-archive"),
@@ -1399,8 +1403,6 @@
       slotCardB: document.getElementById("slotCardB"),
       hudA: document.getElementById("hudA"),
       hudB: document.getElementById("hudB"),
-      zoomLabelA: document.getElementById("zoomLabelA"),
-      zoomLabelB: document.getElementById("zoomLabelB"),
       crossStage: document.getElementById("crossStage"),
       toggleSplitLayoutBtn: document.getElementById("toggleSplitLayoutBtn"),
       splitLayoutIcon: document.getElementById("splitLayoutIcon"),
@@ -1421,7 +1423,6 @@
       reactionStatusText: document.getElementById("reactionStatusText"),
 
       ideaResultCard: document.getElementById("ideaResultCard"),
-      ideaRecipePill: document.getElementById("ideaRecipePill"),
       ideaCanvas: document.getElementById("ideaCanvas"),
       ideaTitle: document.getElementById("ideaTitle"),
       ideaDesc: document.getElementById("ideaDesc"),
@@ -1481,7 +1482,7 @@
       try {
         localStorage.setItem(CREDIT_STORAGE_KEY, String(state.credits));
       } catch (_err) {
-        // ストレージ利用不可環境は無視
+        // ignore
       }
     }
 
@@ -1495,7 +1496,7 @@
           }
         }
       } catch (_err) {
-        // 初期値を維持
+        // ignore
       }
     }
 
@@ -1519,31 +1520,33 @@
     }
 
     function buildIdeaMetadata(imgA, imgB, goalText) {
-      const goal = (goalText || "").trim() || "新しい価値と体験を生み出す";
+      const trimmedGoal = (goalText || "").trim();
+      const goal = trimmedGoal || "新しい価値と体験を生み出す";
       const patterns = [
         {
-          title: `「${imgA.name}」×「${imgB.name}」の共鳴スタジオ`,
           desc: `${imgA.name}が持つ空気感と${imgB.name}の構造を組み合わせ、「${goal}」を日常のワンシーンに落とし込むアイデアです。難しい操作を省き、触れた瞬間に感覚が切り替わる体験を設計します。`,
-          novelty: `掛け合わせの視点：${imgA.name}の情緒 × ${imgB.name}の仕組み → 「${goal}」への最短ルート`
+          novelty: `掛け合わせの視点：${imgA.name} × ${imgB.name} → ${goal}`
         },
         {
-          title: `ポケットの中の${imgA.name}・${imgB.name}ラボ`,
           desc: `${imgA.name}の情景をトリガーに${imgB.name}の要素が連鎖し、「${goal}」を誰でも軽やかに試せるプロトタイプ構想。小さな実験を積み重ねることで、自分だけの答えにたどり着けます。`,
-          novelty: `化学反応のポイント：異なる文脈の2つを衝突させ、「${goal}」を遊びへと変換`
+          novelty: `化学反応のポイント：異なる文脈の2つを衝突させ、「${goal}」を形にする`
         },
         {
-          title: `${imgA.name}と${imgB.name}が織りなす新習慣`,
           desc: `「${goal}」という目的に対し、${imgA.name}の親しみやすさと${imgB.name}の奥行きを掛け合わせた新習慣デザイン。気負わず続けられるリズムを作ることで、毎日の景色を少しだけ変えていきます。`,
-          novelty: `発想の飛躍：${imgA.name} × ${imgB.name} の意外な接点から生まれる新しい手触り`
+          novelty: `発想の飛躍：${imgA.name} × ${imgB.name} の接点から生まれる新しい体験`
         }
       ];
       const seed = (imgA.name.length * 7 + imgB.name.length * 13 + goal.length) % patterns.length;
-      return patterns[seed];
+      return {
+        title: goal,
+        desc: patterns[seed].desc,
+        novelty: patterns[seed].novelty
+      };
     }
 
-    // サーバーレスAPIまたはローカル生成でアイデアメタデータを取得
     async function requestIdeaSynthesis(imgA, imgB, goalText, promptText) {
       const endpoint = (dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint || "").trim();
+      const fallbackGoal = (goalText || "").trim() || "新しい価値と体験を生み出す";
       if (state.useLiveApi && endpoint) {
         try {
           const res = await fetch(endpoint, {
@@ -1552,7 +1555,7 @@
             body: JSON.stringify({
               imageA: imgA.name,
               imageB: imgB.name,
-              goal: goalText,
+              goal: fallbackGoal,
               prompt: promptText
             })
           });
@@ -1561,10 +1564,10 @@
           }
           const data = await res.json();
           if (data && (data.title || data.desc)) {
-            const base = buildIdeaMetadata(imgA, imgB, goalText);
+            const base = buildIdeaMetadata(imgA, imgB, fallbackGoal);
             return {
               ...base,
-              title: data.title || base.title,
+              title: fallbackGoal,
               desc: data.desc || base.desc,
               novelty: data.novelty || base.novelty,
               remoteImageUrl: data.imageUrl || null
@@ -1574,10 +1577,9 @@
           showToast(`API応答エラーのためローカル生成に切替 (${err.message})`);
         }
       }
-      return buildIdeaMetadata(imgA, imgB, goalText);
+      return buildIdeaMetadata(imgA, imgB, fallbackGoal);
     }
 
-    // 2分割ステージの横並び / 上下並びを同期
     function syncSplitLayoutUI(showMessage = false) {
       const stageEl = document.getElementById("crossStage");
       const toggleBtn = document.getElementById("toggleSplitLayoutBtn");
@@ -1626,6 +1628,7 @@
         dom.slotCardB.classList.add("has-image");
       }
       applySlotTransform(slot);
+      ensureSlotHudsVisible();
       syncEngineSettingsUI();
     }
 
@@ -1655,7 +1658,21 @@
       });
     }
 
-    // 2枚の画像と中央の × マークを合成してアイデアキャンバスに描画
+    function drawCoverImage(ctx, img, x, y, w, h) {
+      if (!img || !img.width || !img.height) return;
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / boxRatio;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+    }
+
     async function renderIdeaArtworkCanvas(canvas, imgA, imgB) {
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
@@ -1667,75 +1684,57 @@
       ]);
 
       ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
 
       const cx = w / 2;
-      const cy = h / 2;
+      const cy = h / 2 - 14;
+      const cardW = 240;
+      const cardH = 240;
+      const cardY = cy - cardH / 2;
+      const leftX = 165;
+      const rightX = w - 165 - cardW;
 
       if (elA) {
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(120, 115, 310, 310, 36);
+        ctx.roundRect(leftX, cardY, cardW, cardH, 24);
         ctx.clip();
-        ctx.globalAlpha = 0.85;
-        ctx.drawImage(elA, 120, 115, 310, 310);
+        drawCoverImage(ctx, elA, leftX, cardY, cardW, cardH);
         ctx.restore();
       }
 
       if (elB) {
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(530, 115, 310, 310, 36);
+        ctx.roundRect(rightX, cardY, cardW, cardH, 24);
         ctx.clip();
-        ctx.globalAlpha = 0.85;
-        ctx.drawImage(elB, 530, 115, 310, 310);
+        drawCoverImage(ctx, elB, rightX, cardY, cardW, cardH);
         ctx.restore();
       }
 
       ctx.save();
+      ctx.strokeStyle = "#9aa0a6";
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = "round";
+      const arm = 22;
       ctx.beginPath();
-      ctx.arc(cx, cy, 126, 0, Math.PI * 2);
-      ctx.clip();
-      if (elA) {
-        ctx.globalAlpha = 0.78;
-        ctx.drawImage(elA, cx - 135, cy - 135, 270, 270);
-      }
-      if (elB) {
-        ctx.globalCompositeOperation = "screen";
-        ctx.globalAlpha = 0.78;
-        ctx.drawImage(elB, cx - 135, cy - 135, 270, 270);
-      }
+      ctx.moveTo(cx - arm, cy - arm);
+      ctx.lineTo(cx + arm, cy + arm);
+      ctx.moveTo(cx + arm, cy - arm);
+      ctx.lineTo(cx - arm, cy + arm);
+      ctx.stroke();
       ctx.restore();
 
+      const labelA = `${imgA.name || "Participant A"}`;
+      const labelB = `${imgB.name || "Participant B"}`;
+      const caption = `${labelA} × ${labelB}`;
       ctx.save();
-      ctx.translate(cx, cy);
-      ctx.lineCap = "butt";
-      const arm = 64;
-
-      // 後ろ側の斜線（右上→左下）
-      const grad2 = ctx.createLinearGradient(arm, -arm, -arm, arm);
-      grad2.addColorStop(0, "rgba(180, 185, 194, 0.92)");
-      grad2.addColorStop(0.5, "rgba(60, 64, 71, 0.92)");
-      grad2.addColorStop(1, "rgba(180, 185, 194, 0.92)");
-      ctx.strokeStyle = grad2;
-      ctx.lineWidth = 4.2;
-      ctx.beginPath();
-      ctx.moveTo(arm, -arm);
-      ctx.lineTo(-arm, arm);
-      ctx.stroke();
-
-      // 手前側の斜線（左上→右下・中央白ハイライト）
-      const grad1 = ctx.createLinearGradient(-arm, -arm, arm, arm);
-      grad1.addColorStop(0, "rgba(26, 28, 32, 0)");
-      grad1.addColorStop(0.24, "rgba(78, 82, 89, 0.8)");
-      grad1.addColorStop(0.5, "rgba(255, 255, 255, 1)");
-      grad1.addColorStop(0.76, "rgba(78, 82, 89, 0.8)");
-      grad1.addColorStop(1, "rgba(26, 28, 32, 0)");
-      ctx.strokeStyle = grad1;
-      ctx.lineWidth = 4.4;
-      ctx.beginPath();
-      ctx.moveTo(-arm, -arm);
-      ctx.lineTo(arm, arm);
-      ctx.stroke();
+      ctx.fillStyle = "#2d3135";
+      ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(caption.slice(0, 48), cx, h - 54);
       ctx.restore();
     }
 
@@ -1858,7 +1857,7 @@
           ctx.beginPath();
           ctx.roundRect(item.x + 10, boxY + 10, boxSize - 20, boxSize - 44, 12);
           ctx.clip();
-          ctx.drawImage(item.img, item.x + 10, boxY + 10, boxSize - 20, boxSize - 44);
+          drawCoverImage(ctx, item.img, item.x + 10, boxY + 10, boxSize - 20, boxSize - 44);
           ctx.restore();
         }
 
@@ -1883,7 +1882,7 @@
         ctx.beginPath();
         ctx.roundRect(84, 424, w - 168, 228, 16);
         ctx.clip();
-        ctx.drawImage(elIdea, 84, 424, w - 168, 228);
+        drawCoverImage(ctx, elIdea, 84, 424, w - 168, 228);
         ctx.restore();
       }
 
@@ -1917,7 +1916,6 @@
 
     function displayIdea(idea) {
       state.currentIdea = idea;
-      dom.ideaRecipePill.textContent = `${idea.imageA.name} × ${idea.imageB.name}`;
       dom.ideaTitle.textContent = idea.title;
       dom.ideaDesc.textContent = idea.desc;
       dom.ideaNovelty.textContent = idea.novelty;
@@ -2026,7 +2024,6 @@
         dom.archiveList.appendChild(card);
       });
     }
-
     // 各種 UI イベントリスナーを設定
     function bindEvents() {
       dom.navTabs.forEach((tab) => {
@@ -2075,8 +2072,7 @@
           });
         }
       });
-
-      // スロット HUD ボタン（移動・拡大縮小・リセット・画像変更）のイベント処理
+      // スロット HUD ボタン（移動・リセット・画像変更）のイベント処理
       [dom.hudA, dom.hudB].forEach((hudEl) => {
         if (!hudEl) return;
         hudEl.addEventListener("click", (e) => {
@@ -2095,13 +2091,9 @@
             t.x = Math.max(-120, Math.min(120, t.x + dx));
             t.y = Math.max(-120, Math.min(120, t.y + dy));
             applySlotTransform(slot);
-          } else if (action === "zoom") {
-            const delta = Number.parseFloat(btn.getAttribute("data-delta") || "0");
-            t.scale = Math.max(0.6, Math.min(2.5, Number((t.scale + delta).toFixed(2))));
-            applySlotTransform(slot);
           } else if (action === "reset") {
             resetSlotTransform(slot);
-            showToast(`IMAGE ${slot} の位置と倍率をリセットしました`);
+            showToast(`IMAGE ${slot} の位置をリセットしました`);
           } else if (action === "change") {
             const inputEl = slot === "A" ? dom.fileInputA : dom.fileInputB;
             if (inputEl) inputEl.click();
@@ -2251,6 +2243,7 @@
       updateCreditUI();
       syncEngineSettingsUI();
       bindEvents();
+      ensureSlotHudsVisible();
       await loadArchivesFromDB();
       renderArchiveList();
     }
