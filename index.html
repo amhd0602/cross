@@ -181,22 +181,22 @@
     }
 
     .layout-toggle-btn {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      border: 1.5px solid var(--border-strong);
-      background: var(--bg-card);
-      color: var(--text-primary);
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      border: none;
+      background: transparent;
+      color: var(--accent-black);
       display: inline-grid;
       place-items: center;
       cursor: pointer;
       padding: 0;
-      transition: background var(--transition-fast), transform var(--transition-fast), border-color var(--transition-fast);
+      transition: background var(--transition-fast), transform var(--transition-fast), color var(--transition-fast);
     }
 
     .layout-toggle-btn:hover {
       background: var(--bg-subtle);
-      border-color: var(--accent-black);
+      color: #222428;
     }
 
     .layout-toggle-btn:active {
@@ -261,6 +261,11 @@
     .cross-stage.is-vertical-stack #slotCardB {
       border-right: none;
       border-bottom: none;
+    }
+
+    /* 上下並び時の2つの枠の間の間隔を狭める */
+    .cross-stage.is-vertical-stack {
+      gap: 0;
     }
 
     .stage-center-cross {
@@ -942,9 +947,10 @@
               aria-label="画像選択画面の並びを切り替え"
               aria-pressed="false"
             >
-              <svg id="splitLayoutIcon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                <rect x="2.5" y="2.5" width="6" height="15" rx="1.5" />
-                <rect x="11.5" y="2.5" width="6" height="15" rx="1.5" />
+              <!-- 2つの長方形と中央の間隔を狭めた正方形（28x28）アイコン -->
+              <svg id="splitLayoutIcon" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+                <rect x="4" y="4" width="9.2" height="20" rx="2" />
+                <rect x="14.8" y="4" width="9.2" height="20" rx="2" />
               </svg>
             </button>
           </div>
@@ -1475,9 +1481,13 @@
         labelEl.textContent = isVertical ? "上下並び" : "横並び";
       }
       if (iconEl) {
+        iconEl.setAttribute("width", "28");
+        iconEl.setAttribute("height", "28");
+        iconEl.setAttribute("viewBox", "0 0 28 28");
+        // 2つの長方形の間隔を狭めつつ、全体の外枠（x/y: 4..24、幅/高さ: 20）を正方形に維持
         iconEl.innerHTML = isVertical
-          ? '<rect x="3" y="4" width="14" height="4.5" rx="1.6" /><rect x="3" y="11.5" width="14" height="4.5" rx="1.6" />'
-          : '<rect x="2.5" y="2.5" width="6" height="15" rx="1.5" /><rect x="11.5" y="2.5" width="6" height="15" rx="1.5" />';
+          ? '<rect x="4" y="4" width="20" height="9.2" rx="2" /><rect x="4" y="14.8" width="20" height="9.2" rx="2" />'
+          : '<rect x="4" y="4" width="9.2" height="20" rx="2" /><rect x="14.8" y="4" width="9.2" height="20" rx="2" />';
       }
 
       if (showMessage) {
@@ -1897,6 +1907,7 @@
         dom.archiveList.appendChild(card);
       });
     }
+
     // 各種 UI イベントリスナーを設定
     function bindEvents() {
       dom.navTabs.forEach((tab) => {
