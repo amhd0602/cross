@@ -67,15 +67,22 @@
       width: 42px;
       height: 42px;
       border-radius: 12px;
-      background: var(--accent-black);
+      background: #0b0c0e;
       color: var(--accent-white);
       display: grid;
       place-items: center;
-      font-size: 22px;
-      font-weight: 300;
       line-height: 1;
       user-select: none;
       flex-shrink: 0;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 4px 12px rgba(17, 18, 20, 0.14);
+    }
+
+    .brand-mark-box svg {
+      width: 34px;
+      height: 34px;
+      display: block;
     }
 
     .brand-wordmark {
@@ -915,10 +922,33 @@
   <div class="app-shell">
     <header class="top-header">
       <div class="brand-block">
-        <div class="brand-mark-box" aria-hidden="true">×</div>
+        <div class="brand-mark-box" aria-hidden="true">
+          <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="headerCrossSlash1" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#1a1c20" stop-opacity="0" />
+                <stop offset="22%" stop-color="#5c626b" stop-opacity="0.85" />
+                <stop offset="47%" stop-color="#f2f4f7" stop-opacity="0.98" />
+                <stop offset="50%" stop-color="#ffffff" stop-opacity="1" />
+                <stop offset="53%" stop-color="#e8ebef" stop-opacity="0.96" />
+                <stop offset="78%" stop-color="#5c626b" stop-opacity="0.85" />
+                <stop offset="100%" stop-color="#1a1c20" stop-opacity="0" />
+              </linearGradient>
+              <linearGradient id="headerCrossSlash2" x1="100" y1="20" x2="20" y2="100" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#c4cad3" stop-opacity="0.95" />
+                <stop offset="28%" stop-color="#6b717b" stop-opacity="0.9" />
+                <stop offset="50%" stop-color="#434850" stop-opacity="0.95" />
+                <stop offset="72%" stop-color="#6b717b" stop-opacity="0.9" />
+                <stop offset="100%" stop-color="#c4cad3" stop-opacity="0.95" />
+              </linearGradient>
+            </defs>
+            <line x1="98" y1="22" x2="22" y2="98" stroke="url(#headerCrossSlash2)" stroke-width="5.2" stroke-linecap="butt" />
+            <line x1="20" y1="20" x2="100" y2="100" stroke="url(#headerCrossSlash1)" stroke-width="5.4" stroke-linecap="butt" />
+          </svg>
+        </div>
         <div>
           <h1 class="brand-wordmark">cross</h1>
-          <p class="brand-tagline">Human Intelligence × Artificial Intelligence</p>
+          <p class="brand-tagline">HI × AI</p>
         </div>
       </div>
 
