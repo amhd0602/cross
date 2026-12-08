@@ -507,9 +507,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
       width: 100%;
-      max-width: 420px;
+      max-width: 424px;
     }
 
     .output-orientation-toggle {
@@ -518,22 +518,37 @@
       flex-shrink: 0;
       border-radius: 16px;
       border: none;
-      background: transparent;
-      color: var(--accent-black);
-      display: inline-grid;
-      place-items: center;
+      background: var(--accent-black);
+      color: var(--accent-white);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       cursor: pointer;
       padding: 0;
-      box-shadow: none;
-      transition: background var(--transition-fast), transform var(--transition-fast), color var(--transition-fast);
+      box-shadow: 0 10px 24px rgba(17, 18, 20, 0.14);
+      transition: background var(--transition-fast), transform var(--transition-fast);
     }
 
     .output-orientation-toggle:hover {
-      background: transparent;
+      background: #222428;
+      transform: translateY(-1px);
     }
 
     .output-orientation-toggle:active {
       transform: scale(0.96);
+    }
+
+    .output-orientation-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1;
+      user-select: none;
+      border: none;
+      background: transparent;
     }
 
     .run-cross-btn {
@@ -1420,13 +1435,11 @@
             type="button"
             id="toggleOutputOrientationBtn"
             class="output-orientation-toggle"
-            title="生成画像の形（縦長 / 横長）を切り替え"
+            title="現在: 縦長（クリックで横長に切替）"
             aria-label="生成画像の形を縦長または横長に切り替え"
             aria-pressed="false"
           >
-            <svg id="outputOrientationIcon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <rect x="6.5" y="3" width="11" height="18" rx="2.5" />
-            </svg>
+            <span id="outputOrientationBadge" class="output-orientation-badge is-portrait" aria-hidden="true">↕︎</span>
           </button>
           <button type="button" id="runCrossBtn" class="run-cross-btn">
             <span>cross</span>
@@ -1763,7 +1776,7 @@
       splitLayoutIcon: document.getElementById("splitLayoutIcon"),
       layoutModeLabel: document.getElementById("layoutModeLabel"),
       toggleOutputOrientationBtn: document.getElementById("toggleOutputOrientationBtn"),
-      outputOrientationIcon: document.getElementById("outputOrientationIcon"),
+      outputOrientationBadge: document.getElementById("outputOrientationBadge"),
       previewA: document.getElementById("previewA"),
       previewB: document.getElementById("previewB"),
       fileInputA: document.getElementById("fileInputA"),
@@ -1979,20 +1992,17 @@
     function syncOutputOrientationUI(showMessage = false) {
       const isLandscape = state.outputOrientation === "landscape";
       const btn = dom.toggleOutputOrientationBtn || document.getElementById("toggleOutputOrientationBtn");
-      const icon = dom.outputOrientationIcon || document.getElementById("outputOrientationIcon");
+      const badge = dom.outputOrientationBadge || document.getElementById("outputOrientationBadge");
       const space = dom.outputResultSpace || document.getElementById("outputResultSpace");
 
       if (btn) {
         btn.setAttribute("aria-pressed", String(isLandscape));
         btn.title = isLandscape ? "現在: 横長（クリックで縦長に切替）" : "現在: 縦長（クリックで横長に切替）";
       }
-      if (icon) {
-        icon.setAttribute("width", "24");
-        icon.setAttribute("height", "24");
-        icon.setAttribute("viewBox", "0 0 24 24");
-        icon.innerHTML = isLandscape
-          ? '<rect x="3" y="6.5" width="18" height="11" rx="2.5" />'
-          : '<rect x="6.5" y="3" width="11" height="18" rx="2.5" />';
+      if (badge) {
+        badge.classList.toggle("is-landscape", isLandscape);
+        badge.classList.toggle("is-portrait", !isLandscape);
+        badge.textContent = isLandscape ? "↔︎" : "↕︎";
       }
       if (space) {
         space.classList.toggle("is-landscape", isLandscape);
