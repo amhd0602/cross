@@ -339,7 +339,6 @@
       display: block;
     }
 
-    /* スロット中央に表示する A / B ラベル */
     .slot-center-label {
       position: absolute;
       left: 50%;
@@ -408,6 +407,52 @@
     .goal-input:focus {
       border-color: var(--accent-black);
       background: var(--bg-card);
+    }
+
+    /* ハイライトした文字列の下に出力結果を表示する正方形・点線囲いのスペース */
+    .inline-square-output {
+      display: none;
+      width: 100%;
+      max-width: 360px;
+      aspect-ratio: 1 / 1;
+      margin: 14px auto 4px;
+      border: 2px dashed var(--accent-black);
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      padding: 16px;
+      text-align: center;
+      overflow: hidden;
+      position: relative;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      animation: cardReveal 260ms var(--transition-med);
+    }
+
+    .inline-square-output.is-visible {
+      display: flex;
+    }
+
+    .inline-square-image {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: cover;
+      border-radius: var(--radius-sm);
+    }
+
+    .inline-square-caption {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.45;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
     }
 
     .run-section {
@@ -586,17 +631,63 @@
       border-radius: var(--radius-pill);
     }
 
-    .idea-visual-showcase {
-      margin: 14px 0 16px;
-      border-radius: 16px;
+    .idea-output-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+      margin: 8px 0 22px;
+    }
+
+    /* 1. 画像 A と画像 B の切り取り */
+    .output-crop-box {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      border-radius: 22px;
       overflow: hidden;
-      border: 1px solid var(--border-light);
-      background: var(--bg-subtle);
+      background: #ffffff;
     }
 
     .idea-artwork-canvas {
       width: 100%;
-      height: auto;
+      height: 100%;
+      display: block;
+    }
+
+    /* 2. 入力欄に入力されたテキスト */
+    .output-goal-text {
+      width: 100%;
+      max-width: 440px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      line-height: 1.5;
+      color: var(--text-primary);
+      min-height: 1.5em;
+      word-break: break-word;
+    }
+
+    /* 3. 出力結果（画像）を置くスペース */
+    .output-result-space {
+      width: 100%;
+      max-width: 400px;
+      aspect-ratio: 1 / 1;
+      border: 2px dashed #55595f;
+      border-radius: 20px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .output-result-space img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       display: block;
     }
 
@@ -1040,6 +1131,8 @@
             maxlength="120"
             placeholder="例: もし A と B が・・・だったら？／ もし A に B が・・・だったら？"
           />
+
+
         </div>
       </section>
 
@@ -1057,17 +1150,18 @@
       </section>
 
       <article class="idea-result-card" id="ideaResultCard" aria-live="polite">
-        <div class="idea-top-meta">
-          <span class="idea-tag">Idea</span>
-        </div>
+        <div class="idea-output-stack">
+          <!-- 1. 画像 A と画像 B の切り取り -->
+          <div class="output-crop-box">
+            <canvas id="ideaCanvas" class="idea-artwork-canvas" width="800" height="800" aria-label="画像 A と画像 B の切り取り"></canvas>
+          </div>
 
-        <div class="idea-visual-showcase">
-          <canvas id="ideaCanvas" class="idea-artwork-canvas" width="960" height="540" aria-label="生成された掛け合わせビジュアル"></canvas>
-        </div>
+          <!-- 2. 入力欄に入力されたテキスト -->
+          <div class="output-goal-text" id="outputGoalText"></div>
 
-        <h3 class="idea-title" id="ideaTitle"></h3>
-        <p class="idea-desc" id="ideaDesc"></p>
-        <div class="idea-novelty-box" id="ideaNovelty"></div>
+          <!-- 3. 出力結果（画像）を置くスペース -->
+          <div class="output-result-space" id="outputResultSpace" aria-label="出力結果（画像）を置くスペース"></div>
+        </div>
 
         <div class="idea-actions">
           <button type="button" id="openRecipeCardBtn" class="btn-primary-sm">
@@ -1176,14 +1270,13 @@
       apiEndpoint: ""
     };
 
-    // 入力文字列から言語を判定
     function detectInputLanguage(text) {
       const sample = String(text || "").trim();
       if (!sample) return { code: "ja", label: "Japanese (日本語)" };
-      if (/[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]/.test(sample)) {
+      if (/[぀-ゟ゠-ヿ一-鿿]/.test(sample)) {
         return { code: "ja", label: "Japanese (日本語)" };
       }
-      if (/[\uAC00-\uD7AF]/.test(sample)) {
+      if (/[가-힯]/.test(sample)) {
         return { code: "ko", label: "Korean (한국어)" };
       }
       if (/[áéíóúüñ¿¡]/i.test(sample)) {
@@ -1195,7 +1288,6 @@
       return { code: "en", label: "English" };
     }
 
-    // 掛け合わせ生成用のプロンプトを組み立てる
     function buildCrossPrompt(imgA, imgB, goalText) {
       const cleanGoal = (goalText || "").trim() || "もし A と B が・・・だったら？";
       const lang = detectInputLanguage(cleanGoal);
@@ -1209,7 +1301,6 @@
       ].join("\n");
     }
 
-    // レシピカード用リンクURLを正規化
     function normalizeDestUrl(raw) {
       const trimmed = (raw || "").trim();
       if (!trimmed) return DEFAULT_DEST_URL;
@@ -1322,6 +1413,9 @@
       swapSlotsBtn: document.getElementById("swapSlotsBtn"),
 
       goalInput: document.getElementById("goalInput"),
+      inlineSquareOutput: document.getElementById("inlineSquareOutput"),
+      inlineSquareImage: document.getElementById("inlineSquareImage"),
+      inlineSquareCaption: document.getElementById("inlineSquareCaption"),
       runCrossBtn: document.getElementById("runCrossBtn"),
       runNote: document.getElementById("runNote"),
 
@@ -1331,6 +1425,8 @@
 
       ideaResultCard: document.getElementById("ideaResultCard"),
       ideaCanvas: document.getElementById("ideaCanvas"),
+      outputGoalText: document.getElementById("outputGoalText"),
+      outputResultSpace: document.getElementById("outputResultSpace"),
       ideaTitle: document.getElementById("ideaTitle"),
       ideaDesc: document.getElementById("ideaDesc"),
       ideaNovelty: document.getElementById("ideaNovelty"),
@@ -1584,6 +1680,7 @@
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
       const h = canvas.height;
+      const isVertical = state.splitOrientation === "vertical";
 
       const [elA, elB] = await Promise.all([
         loadImageElement(imgA.src),
@@ -1591,35 +1688,83 @@
       ]);
 
       ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, w, h);
 
+      // 外枠の角丸クリップ（スクリーンショット1の切り取りスタイル）
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(0, 0, w, h, 44);
+      ctx.clip();
+
+      if (!isVertical) {
+        const halfW = w / 2;
+        ctx.fillStyle = "#e7e2d8";
+        ctx.fillRect(0, 0, halfW, h);
+        ctx.fillStyle = "#dde1e5";
+        ctx.fillRect(halfW, 0, halfW, h);
+
+        // 中央の境界線
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fillRect(halfW - 1.5, 0, 3, h);
+
+        const padX = 28;
+        const padY = 28;
+        const innerW = halfW - padX * 2;
+        const innerH = h - padY * 2;
+
+        if (elA) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(padX, padY, innerW, innerH, 18);
+          ctx.clip();
+          drawCoverImage(ctx, elA, padX, padY, innerW, innerH);
+          ctx.restore();
+        }
+
+        if (elB) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(halfW + padX, padY, innerW, innerH, 18);
+          ctx.clip();
+          drawCoverImage(ctx, elB, halfW + padX, padY, innerW, innerH);
+          ctx.restore();
+        }
+      } else {
+        const halfH = h / 2;
+        ctx.fillStyle = "#e7e2d8";
+        ctx.fillRect(0, 0, w, halfH);
+        ctx.fillStyle = "#dde1e5";
+        ctx.fillRect(0, halfH, w, halfH);
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+        ctx.fillRect(0, halfH - 1.5, w, 3);
+
+        const padX = 28;
+        const padY = 28;
+        const innerW = w - padX * 2;
+        const innerH = halfH - padY * 2;
+
+        if (elA) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(padX, padY, innerW, innerH, 18);
+          ctx.clip();
+          drawCoverImage(ctx, elA, padX, padY, innerW, innerH);
+          ctx.restore();
+        }
+
+        if (elB) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(padX, halfH + padY, innerW, innerH, 18);
+          ctx.clip();
+          drawCoverImage(ctx, elB, padX, halfH + padY, innerW, innerH);
+          ctx.restore();
+        }
+      }
+
+      // 中央の × マーク
       const cx = w / 2;
-      const cy = h / 2 - 14;
-      const cardW = 240;
-      const cardH = 240;
-      const cardY = cy - cardH / 2;
-      const leftX = 165;
-      const rightX = w - 165 - cardW;
-
-      if (elA) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(leftX, cardY, cardW, cardH, 24);
-        ctx.clip();
-        drawCoverImage(ctx, elA, leftX, cardY, cardW, cardH);
-        ctx.restore();
-      }
-
-      if (elB) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(rightX, cardY, cardW, cardH, 24);
-        ctx.clip();
-        drawCoverImage(ctx, elB, rightX, cardY, cardW, cardH);
-        ctx.restore();
-      }
-
+      const cy = h / 2;
       ctx.save();
       ctx.translate(cx, cy);
       ctx.lineCap = "butt";
@@ -1654,17 +1799,7 @@
       ctx.stroke();
       ctx.restore();
 
-      const goalEl = dom.goalInput || document.getElementById("goalInput");
-      const caption = goalEl ? goalEl.value.trim() : "";
-      if (caption) {
-        ctx.save();
-        ctx.fillStyle = "#2d3135";
-        ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(caption.slice(0, 64), cx, h - 54);
-        ctx.restore();
-      }
+      ctx.restore();
     }
 
     function playCollisionAnimation(imgA, imgB) {
@@ -1845,9 +1980,25 @@
 
     function displayIdea(idea) {
       state.currentIdea = idea;
-      dom.ideaTitle.textContent = idea.title;
-      dom.ideaDesc.textContent = idea.desc;
-      dom.ideaNovelty.textContent = idea.novelty;
+
+      // 2. 入力欄に入力されたテキスト
+      if (dom.outputGoalText) {
+        dom.outputGoalText.textContent = idea.goal || "";
+        dom.outputGoalText.style.display = idea.goal ? "" : "none";
+      }
+
+      // 3. 出力結果（画像）を置くスペース
+      if (dom.outputResultSpace) {
+        if (idea.remoteImageUrl) {
+          dom.outputResultSpace.innerHTML = `<img src="${escapeHtml(idea.remoteImageUrl)}" alt="${escapeHtml(idea.goal || "出力結果画像")}" />`;
+        } else {
+          dom.outputResultSpace.innerHTML = "";
+        }
+      }
+
+      if (dom.ideaTitle) dom.ideaTitle.textContent = idea.title;
+      if (dom.ideaDesc) dom.ideaDesc.textContent = idea.desc;
+      if (dom.ideaNovelty) dom.ideaNovelty.textContent = idea.novelty;
       dom.ideaResultCard.classList.add("is-visible");
       dom.recipePreviewDrawer.classList.remove("is-open");
       dom.ideaResultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -1886,7 +2037,8 @@
         title: meta.title,
         desc: meta.desc,
         novelty: meta.novelty,
-        ideaDataUrl
+        ideaDataUrl,
+        remoteImageUrl: meta.remoteImageUrl || null
       };
 
       await saveIdeaToDB(record);
@@ -1954,7 +2106,6 @@
       });
     }
 
-    // 各種 UI イベントリスナーを設定
     function bindEvents() {
       if (dom.brandReloadBtn) {
         dom.brandReloadBtn.addEventListener("click", () => {
