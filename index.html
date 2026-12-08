@@ -77,18 +77,14 @@
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.08);
       box-shadow: 0 4px 12px rgba(17, 18, 20, 0.14);
+      cursor: pointer;
+      transition: transform var(--transition-fast), opacity var(--transition-fast);
     }
 
     .brand-mark-box svg {
       width: 34px;
       height: 34px;
       display: block;
-    }
-
-    /* 左上ブランドアイコンを押下可能にするスタイル */
-    .brand-mark-box {
-      cursor: pointer;
-      transition: transform var(--transition-fast), opacity var(--transition-fast);
     }
 
     .brand-mark-box:hover {
@@ -285,11 +281,6 @@
       border-bottom: none;
     }
 
-    /* 上下並び時の2つの枠の間の間隔を狭める */
-    .cross-stage.is-vertical-stack {
-      gap: 0;
-    }
-
     .stage-center-cross {
       position: absolute;
       left: 50%;
@@ -348,11 +339,21 @@
       display: block;
     }
 
-    .slot-empty-hint {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      line-height: 1.5;
+    /* スロット中央に表示する A / B ラベル */
+    .slot-center-label {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 32px;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      color: var(--accent-black);
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.55);
+      pointer-events: none;
+      user-select: none;
+      z-index: 3;
+      line-height: 1;
     }
 
     .swap-btn {
@@ -407,28 +408,6 @@
     .goal-input:focus {
       border-color: var(--accent-black);
       background: var(--bg-card);
-    }
-
-    .sample-goals {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .sample-pill {
-      border: 1px solid var(--border-light);
-      background: var(--bg-card);
-      color: var(--text-secondary);
-      font-size: 11px;
-      padding: 5px 10px;
-      border-radius: var(--radius-pill);
-      cursor: pointer;
-      transition: background var(--transition-fast), color var(--transition-fast);
-    }
-
-    .sample-pill:hover {
-      background: var(--bg-subtle);
-      color: var(--text-primary);
     }
 
     .run-section {
@@ -865,91 +844,70 @@
     }
 
     .archive-idea-desc {
-    async function renderIdeaArtworkCanvas(canvas, imgA, imgB, goalText = "") {
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.6;
+    }
 
-      const [elA, elB] = await Promise.all([
-        loadImageElement(imgA.src),
-        loadImageElement(imgB.src)
-      ]);
+    .archive-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, w, h);
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.7;
+    }
 
-      const cx = w / 2;
-      const cy = h / 2 - 14;
-      const cardW = 240;
-      const cardH = 240;
-      const cardY = cy - cardH / 2;
-      const leftX = 165;
-      const rightX = w - 165 - cardW;
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--accent-black);
+      color: var(--accent-white);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      box-shadow: 0 12px 28px rgba(17, 18, 20, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 200ms ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
 
-      if (elA) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(leftX, cardY, cardW, cardH, 24);
-        ctx.clip();
-        drawCoverImage(ctx, elA, leftX, cardY, cardW, cardH);
-        ctx.restore();
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 640px) {
+      .cross-stage {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 1fr;
+        aspect-ratio: 1 / 1;
+        max-width: 100%;
+        gap: 0;
       }
 
-      if (elB) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(rightX, cardY, cardW, cardH, 24);
-        ctx.clip();
-        drawCoverImage(ctx, elB, rightX, cardY, cardW, cardH);
-        ctx.restore();
+      .cross-stage.is-vertical-stack {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
       }
 
-      // 背景透過のメタリッククロス（×）アイコンを描画
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.lineCap = "butt";
-      const arm = 26;
+      .slot-card {
+        min-height: 0;
+      }
 
-      const slash2Grad = ctx.createLinearGradient(arm, -arm, -arm, arm);
-      slash2Grad.addColorStop(0, "rgba(196, 202, 211, 0.95)");
-      slash2Grad.addColorStop(0.3, "rgba(107, 113, 123, 0.9)");
-      slash2Grad.addColorStop(0.5, "rgba(67, 72, 80, 0.95)");
-      slash2Grad.addColorStop(0.7, "rgba(107, 113, 123, 0.9)");
-      slash2Grad.addColorStop(1, "rgba(196, 202, 211, 0.95)");
-      ctx.strokeStyle = slash2Grad;
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(arm, -arm);
-      ctx.lineTo(-arm, arm);
-      ctx.stroke();
-
-      const slash1Grad = ctx.createLinearGradient(-arm, -arm, arm, arm);
-      slash1Grad.addColorStop(0, "rgba(26, 28, 32, 0)");
-      slash1Grad.addColorStop(0.22, "rgba(92, 98, 107, 0.85)");
-      slash1Grad.addColorStop(0.47, "rgba(242, 244, 247, 0.98)");
-      slash1Grad.addColorStop(0.5, "rgba(255, 255, 255, 1)");
-      slash1Grad.addColorStop(0.53, "rgba(232, 235, 239, 0.96)");
-      slash1Grad.addColorStop(0.78, "rgba(92, 98, 107, 0.85)");
-      slash1Grad.addColorStop(1, "rgba(26, 28, 32, 0)");
-      ctx.strokeStyle = slash1Grad;
-      ctx.lineWidth = 3.4;
-      ctx.beginPath();
-      ctx.moveTo(-arm, -arm);
-      ctx.lineTo(arm, arm);
-      ctx.stroke();
-      ctx.restore();
-
-      // 2つの画像の下に「掛け合わせて何を生み出す？」の入力文字列を表示
-      const goalCaption = (goalText || "").trim();
-      if (goalCaption) {
-        ctx.save();
-        ctx.fillStyle = "#2d3135";
-        ctx.font = "600 22px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(goalCaption.slice(0, 56), cx, h - 54);
-        ctx.restore();
+      .idea-title {
+        font-size: 18px;
       }
     }
   </style>
@@ -990,7 +948,7 @@
         </button>
         <div>
           <h1 class="brand-wordmark">cross</h1>
-          <p class="brand-tagline">Just cross them</p>
+          <p class="brand-tagline">Future Creating App</p>
         </div>
       </div>
 
@@ -1019,7 +977,6 @@
               aria-label="画像選択画面の並びを切り替え"
               aria-pressed="false"
             >
-              <!-- 2つの長方形と中央の間隔を狭めた正方形（28x28）アイコン -->
               <svg id="splitLayoutIcon" width="28" height="28" viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
                 <rect x="4" y="4" width="9.2" height="20" rx="2" />
                 <rect x="14.8" y="4" width="9.2" height="20" rx="2" />
@@ -1034,14 +991,15 @@
 
         <div class="cross-stage" id="crossStage">
           <div class="slot-card" id="slotCardA" data-slot="A">
-            <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード"></div>
+            <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード">
+              <span class="slot-center-label" aria-hidden="true">A</span>
+            </div>
             <input type="file" id="fileInputA" accept="image/*" hidden />
           </div>
 
           <div class="stage-center-cross" aria-hidden="true">
             <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <!-- 右上から左下へ伸びるメタリックライン -->
                 <linearGradient id="stageCrossSlashBack" x1="269" y1="131" x2="131" y2="269" gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stop-color="#c8cdd5" stop-opacity="0.96" />
                   <stop offset="28%" stop-color="#767b84" stop-opacity="0.9" />
@@ -1049,7 +1007,6 @@
                   <stop offset="72%" stop-color="#767b84" stop-opacity="0.9" />
                   <stop offset="100%" stop-color="#c8cdd5" stop-opacity="0.96" />
                 </linearGradient>
-                <!-- 左上から右下へ伸びるハイライト入りメタリックライン -->
                 <linearGradient id="stageCrossSlashFront" x1="131" y1="131" x2="269" y2="269" gradientUnits="userSpaceOnUse">
                   <stop offset="0%" stop-color="#141619" stop-opacity="0.06" />
                   <stop offset="15%" stop-color="#6c717a" stop-opacity="0.72" />
@@ -1066,7 +1023,9 @@
           </div>
 
           <div class="slot-card" id="slotCardB" data-slot="B">
-            <div class="slot-preview" id="previewB" tabindex="0" role="button" aria-label="画像Bを選択またはアップロード"></div>
+            <div class="slot-preview" id="previewB" tabindex="0" role="button" aria-label="画像Bを選択またはアップロード">
+              <span class="slot-center-label" aria-hidden="true">B</span>
+            </div>
             <input type="file" id="fileInputB" accept="image/*" hidden />
           </div>
         </div>
@@ -1079,7 +1038,7 @@
             id="goalInput"
             class="goal-input"
             maxlength="120"
-            placeholder="掛け合わせて何を生み出す？"
+            placeholder="例: もし A と B が・・・だったら？／ もし A に B が・・・だったら？"
           />
         </div>
       </section>
@@ -1217,6 +1176,7 @@
       apiEndpoint: ""
     };
 
+    // 入力文字列から言語を判定
     function detectInputLanguage(text) {
       const sample = String(text || "").trim();
       if (!sample) return { code: "ja", label: "Japanese (日本語)" };
@@ -1235,8 +1195,9 @@
       return { code: "en", label: "English" };
     }
 
+    // 掛け合わせ生成用のプロンプトを組み立てる
     function buildCrossPrompt(imgA, imgB, goalText) {
-      const cleanGoal = (goalText || "").trim() || "掛け合わせて何を生み出す？";
+      const cleanGoal = (goalText || "").trim() || "もし A と B が・・・だったら？";
       const lang = detectInputLanguage(cleanGoal);
       return [
         "ROLE: You are cross, a Future Creating App combining Human Intelligence × Artificial Intelligence.",
@@ -1248,6 +1209,7 @@
       ].join("\n");
     }
 
+    // レシピカード用リンクURLを正規化
     function normalizeDestUrl(raw) {
       const trimmed = (raw || "").trim();
       if (!trimmed) return DEFAULT_DEST_URL;
@@ -1360,7 +1322,6 @@
       swapSlotsBtn: document.getElementById("swapSlotsBtn"),
 
       goalInput: document.getElementById("goalInput"),
-      goalPills: document.getElementById("goalPills"),
       runCrossBtn: document.getElementById("runCrossBtn"),
       runNote: document.getElementById("runNote"),
 
@@ -1568,11 +1529,11 @@
     function setSlotImage(slot, imgObj) {
       if (slot === "A") {
         state.imageA = imgObj;
-        dom.previewA.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" />`;
+        dom.previewA.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" /><span class="slot-center-label" aria-hidden="true">A</span>`;
         dom.slotCardA.classList.add("has-image");
       } else {
         state.imageB = imgObj;
-        dom.previewB.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" />`;
+        dom.previewB.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" /><span class="slot-center-label" aria-hidden="true">B</span>`;
         dom.slotCardB.classList.add("has-image");
       }
       syncEngineSettingsUI();
@@ -1659,7 +1620,6 @@
         ctx.restore();
       }
 
-      // 背景透過のメタリッククロス（×）アイコンを描画
       ctx.save();
       ctx.translate(cx, cy);
       ctx.lineCap = "butt";
@@ -1694,7 +1654,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 画像下部に「掛け合わせて何を生み出す？」の入力文字列を表示
       const goalEl = dom.goalInput || document.getElementById("goalInput");
       const caption = goalEl ? goalEl.value.trim() : "";
       if (caption) {
@@ -1915,7 +1874,7 @@
       const rawGoal = goalEl ? goalEl.value : "";
       const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
       const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
-      await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB, rawGoal);
+      await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
       const ideaDataUrl = dom.ideaCanvas.toDataURL("image/png");
 
       const record = {
@@ -2061,15 +2020,6 @@
           } else {
             showToast("画像Aと画像Bの両方がセットされていると入れ替えられます");
           }
-        });
-      }
-
-      if (dom.goalPills && dom.goalInput) {
-        dom.goalPills.addEventListener("click", (e) => {
-          const pill = e.target.closest("button[data-goal]");
-          if (!pill) return;
-          dom.goalInput.value = pill.getAttribute("data-goal") || "";
-          syncEngineSettingsUI();
         });
       }
 
