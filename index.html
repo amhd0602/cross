@@ -119,6 +119,31 @@
       flex-wrap: wrap;
     }
 
+    .header-share-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-light);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 2px 8px rgba(17, 18, 20, 0.03);
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .header-share-btn:hover {
+      background: var(--bg-subtle);
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .header-share-btn:active {
+      transform: scale(0.95);
+    }
+
     .credit-pill {
       display: inline-flex;
       align-items: center;
@@ -1292,6 +1317,14 @@
       </div>
 
       <div class="header-right">
+        <button type="button" id="headerShareBtn" class="header-share-btn" title="このアプリを共有 (https://cross.example.com)" aria-label="このアプリを共有">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3" />
+            <path d="M7.5 7.5L12 3l4.5 4.5" />
+            <path d="M8 11H7a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3h-1" />
+          </svg>
+        </button>
+
         <button type="button" id="creditRefillBtn" class="credit-pill" title="クリックでクレジットを12に補充" style="cursor: pointer;">
           <span class="credit-dot" aria-hidden="true"></span>
           <span id="creditText">12 CREDITS</span>
@@ -2778,10 +2811,20 @@
       const shareLineBtn = document.getElementById("shareLineBtn");
       const shareSystemBtn = document.getElementById("shareSystemBtn");
 
+      let isAppShareMode = false;
+
+      function getBrandIconDataUrl() {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#0b0c0e"/><line x1="98" y1="22" x2="22" y2="98" stroke="#8a9099" stroke-width="5.2"/><line x1="20" y1="20" x2="100" y2="100" stroke="#ffffff" stroke-width="5.4"/></svg>`;
+        return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+      }
+
       function buildShareMessage(idea) {
+        const destUrl = state.recipeDestUrl || DEFAULT_DEST_URL;
+        if (isAppShareMode || !idea) {
+          return ["cross - Future Creating App", destUrl].join("\n");
+        }
         const goalInputVal = (dom.goalInput ? dom.goalInput.value : "").trim();
         const goalText = goalInputVal || (idea && idea.goal ? String(idea.goal).trim() : "");
-        const destUrl = state.recipeDestUrl || DEFAULT_DEST_URL;
         const lines = [];
         if (goalText) lines.push(goalText);
         lines.push("cross - Future Creating App");
@@ -2793,9 +2836,28 @@
         if (shareModalBackdrop) {
           shareModalBackdrop.classList.remove("is-open");
         }
+        isAppShareMode = false;
+      }
+
+      const headerShareBtn = document.getElementById("headerShareBtn");
+      if (headerShareBtn) {
+        headerShareBtn.addEventListener("click", () => {
+          isAppShareMode = true;
+          const destUrl = state.recipeDestUrl || DEFAULT_DEST_URL;
+          if (shareModalThumb) shareModalThumb.src = getBrandIconDataUrl();
+          if (shareModalIdeaTitle) shareModalIdeaTitle.textContent = "cross - Future Creating App";
+          if (shareModalPairText) {
+            shareModalPairText.textContent = destUrl;
+            shareModalPairText.style.display = "";
+          }
+          if (shareTextBox) shareTextBox.value = buildShareMessage(null);
+          if (shareModalBackdrop) shareModalBackdrop.classList.add("is-open");
+        });
       }
 
       dom.openRecipeCardBtn.addEventListener("click", async () => {
+        if (!state.currentIdea) return;
+        isAppShareMode = false;
         if (!state.currentIdea) return;
         const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea);
         state.currentIdea.screenshotDataUrl = shotUrl;
@@ -2837,7 +2899,7 @@
 
       if (shareXBtn) {
         shareXBtn.addEventListener("click", () => {
-          if (!state.currentIdea) return;
+          if (!state.currentIdea && !isAppShareMode) return;
           const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
           const intentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}`;
           window.open(intentUrl, "_blank", "noopener,noreferrer");
@@ -2882,8 +2944,30 @@
 
       if (shareSystemBtn) {
         shareSystemBtn.addEventListener("click", async () => {
-          if (!state.currentIdea) return;
+          if (!state.currentIdea && !isAppShareMode) return;
           const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
+          if (isAppShareMode || !state.currentIdea) {
+            if (navigator.share) {
+              try {
+                await navigator.share({
+                  title: "cross - Future Creating App",
+                  text: msg,
+                  url: state.recipeDestUrl || DEFAULT_DEST_URL
+                });
+                showToast("共有シートを開きました");
+                return;
+              } catch (_err) {
+                // fallback to clipboard
+              }
+            }
+            try {
+              await navigator.clipboard.writeText(msg);
+              showToast("アプリURLをコピーしました");
+            } catch (_err) {
+              showToast(state.recipeDestUrl || DEFAULT_DEST_URL);
+            }
+            return;
+          }
           const shotUrl = state.currentIdea.screenshotDataUrl || await captureShareScreenshotDataUrl(state.currentIdea);
           state.currentIdea.screenshotDataUrl = shotUrl;
           const file = dataUrlToFile(shotUrl, `cross-share-${Date.now()}.png`);
