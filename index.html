@@ -1468,31 +1468,16 @@
         <img id="shareModalThumb" src="" alt="" class="share-preview-thumb" />
         <div class="share-preview-meta">
           <div id="shareModalIdeaTitle" class="share-preview-title"></div>
-          <div id="shareModalPairText" class="share-preview-pair"></div>
+          <div id="shareModalPairText" class="share-preview-pair" style="display: none;"></div>
         </div>
       </div>
 
       <div class="share-channel-grid">
-        <button type="button" id="shareMailBtn" class="share-channel-btn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2" />
-            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-          </svg>
-          <span>メールで共有</span>
-        </button>
-
         <button type="button" id="shareXBtn" class="share-channel-btn">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
           </svg>
           <span>X で共有</span>
-        </button>
-
-        <button type="button" id="shareLineBtn" class="share-channel-btn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-          </svg>
-          <span>LINE で共有</span>
         </button>
 
         <button type="button" id="shareSystemBtn" class="share-channel-btn">
@@ -1508,11 +1493,8 @@
       <textarea id="shareTextBox" class="share-text-box" aria-label="共有テキスト"></textarea>
 
       <div class="share-modal-footer">
-        <button type="button" id="modalCopyTextBtn" class="btn-secondary-sm">
-          <span>テキストをコピー</span>
-        </button>
-        <button type="button" id="modalDownloadRecipeBtn" class="btn-primary-sm">
-          <span>レシピカードPNGを保存</span>
+        <button type="button" id="copyImageBtn" class="btn-secondary-sm">
+          <span>画像をコピー</span>
         </button>
       </div>
     </div>
@@ -1946,6 +1928,39 @@
       ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     }
 
+    function drawCreatedByCross(ctx, x, y, w, h) {
+      const label = "created by cross";
+      const fontSize = Math.max(14, Math.round(Math.min(w, h) * 0.026));
+      ctx.save();
+      ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif`;
+      const textWidth = ctx.measureText(label).width;
+      const padX = Math.round(fontSize * 0.65);
+      const padY = Math.round(fontSize * 0.36);
+      const pillW = textWidth + padX * 2;
+      const pillH = fontSize + padY * 2;
+      const margin = Math.max(12, Math.round(Math.min(w, h) * 0.032));
+      const pillX = x + w - pillW - margin;
+      const pillY = y + h - pillH - margin;
+      const radius = Math.round(pillH / 2);
+
+      ctx.fillStyle = "rgba(17, 18, 20, 0.58)";
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, radius);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(pillX, pillY, pillW, pillH, radius);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, pillX + pillW / 2, pillY + pillH / 2 + 0.5);
+      ctx.restore();
+    }
+
     async function renderIdeaArtworkCanvas(canvas, imgA, imgB) {
       const ctx = canvas.getContext("2d");
       const w = canvas.width;
@@ -2066,6 +2081,8 @@
       ctx.stroke();
       ctx.restore();
 
+      drawCreatedByCross(ctx, 0, 0, w, h);
+
       ctx.restore();
     }
 
@@ -2120,6 +2137,139 @@
         ctx.fillText(remaining, x, currentY);
       }
       return currentY + lineHeight;
+    }
+
+    
+    async function captureShareScreenshotDataUrl(idea) {
+      const w = 900;
+      const cropBoxSize = 360;
+      const resultBoxSize = 360;
+      const goalText = ((idea && idea.goal) || (dom.goalInput ? dom.goalInput.value : "") || "").trim();
+
+      const tempCropCanvas = document.createElement("canvas");
+      tempCropCanvas.width = 800;
+      tempCropCanvas.height = 800;
+      if (idea && idea.imageA && idea.imageB) {
+        const prevA = state.imageA;
+        const prevB = state.imageB;
+        state.imageA = idea.imageA;
+        state.imageB = idea.imageB;
+        await renderIdeaArtworkCanvas(tempCropCanvas, idea.imageA, idea.imageB);
+        state.imageA = prevA;
+        state.imageB = prevB;
+      } else if (state.imageA && state.imageB) {
+        await renderIdeaArtworkCanvas(tempCropCanvas, state.imageA, state.imageB);
+      }
+      const cropImgEl = await loadImageElement(tempCropCanvas.toDataURL("image/png"));
+
+      const generatedSrc = (idea && (idea.remoteImageUrl || idea.generatedImageUrl)) ||
+        (dom.outputResultSpace && dom.outputResultSpace.querySelector("img")
+          ? dom.outputResultSpace.querySelector("img").src
+          : null);
+      const genImgEl = generatedSrc ? await loadImageElement(generatedSrc) : null;
+
+      // Measure wrapped goal lines first so canvas height adapts cleanly
+      const measureCtx = document.createElement("canvas").getContext("2d");
+      measureCtx.font = "600 26px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+      const maxTextWidth = w - 120;
+      const lines = [];
+      if (goalText) {
+        const paragraphs = goalText.split("\n");
+        for (const p of paragraphs) {
+          let line = "";
+          for (const ch of Array.from(p)) {
+            const test = line + ch;
+            if (measureCtx.measureText(test).width > maxTextWidth && line !== "") {
+              lines.push(line);
+              line = ch;
+            } else {
+              line = test;
+            }
+          }
+          lines.push(line);
+        }
+      }
+      const textBlockHeight = lines.length > 0 ? lines.length * 38 + 20 : 24;
+      const totalHeight = 48 + cropBoxSize + 28 + textBlockHeight + 24 + resultBoxSize + 56;
+
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = w;
+      outCanvas.height = totalHeight;
+      const ctx = outCanvas.getContext("2d");
+
+      // White card background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, totalHeight);
+
+      let curY = 44;
+
+      // (1) 画像1と画像2の切り取り
+      const cropX = (w - cropBoxSize) / 2;
+      if (cropImgEl) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(cropX, curY, cropBoxSize, cropBoxSize, 24);
+        ctx.clip();
+        drawCoverImage(ctx, cropImgEl, cropX, curY, cropBoxSize, cropBoxSize);
+        ctx.restore();
+      }
+      curY += cropBoxSize + 30;
+
+      // (2) 入力された文字列
+      if (lines.length > 0) {
+        ctx.fillStyle = "#2d3135";
+        ctx.font = "600 26px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let i = 0; i < lines.length; i++) {
+          ctx.fillText(lines[i], w / 2, curY + i * 38);
+        }
+      }
+      curY += textBlockHeight + 22;
+
+      // (3) 生成された画像（または出力枠）
+      const resX = (w - resultBoxSize) / 2;
+      if (genImgEl) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(resX, curY, resultBoxSize, resultBoxSize, 24);
+        ctx.clip();
+        drawCoverImage(ctx, genImgEl, resX, curY, resultBoxSize, resultBoxSize);
+        drawCreatedByCross(ctx, resX, curY, resultBoxSize, resultBoxSize);
+        ctx.restore();
+
+        ctx.strokeStyle = "#dfe2e6";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(resX, curY, resultBoxSize, resultBoxSize, 24);
+        ctx.stroke();
+      } else {
+        ctx.save();
+        ctx.setLineDash([7, 7]);
+        ctx.strokeStyle = "#55595f";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(resX, curY, resultBoxSize, resultBoxSize, 24);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      drawCreatedByCross(ctx, 0, 0, w, totalHeight);
+
+      return outCanvas.toDataURL("image/png");
+    }
+
+    function dataUrlToFile(dataUrl, filename) {
+      const arr = dataUrl.split(",");
+      const mimeMatch = arr[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "image/png";
+      const bstr = atob(arr[1]);
+      let n = bstr.length;
+      const u8arr = new Uint8Array(n);
+      while (n--) {
+        u8arr[n] = bstr.charCodeAt(n);
+      }
+      return new File([u8arr], filename, { type: mime });
     }
 
     async function renderRecipeCardCanvas(idea) {
@@ -2492,11 +2642,16 @@
       const shareXBtn = document.getElementById("shareXBtn");
       const shareLineBtn = document.getElementById("shareLineBtn");
       const shareSystemBtn = document.getElementById("shareSystemBtn");
-      const modalCopyTextBtn = document.getElementById("modalCopyTextBtn");
-      const modalDownloadRecipeBtn = document.getElementById("modalDownloadRecipeBtn");
 
       function buildShareMessage(idea) {
-        return `× cross（Future Creating App）\n${idea.imageA.name} × ${idea.imageB.name} → ${idea.title}\n${idea.desc}\n${state.recipeDestUrl}`;
+        const goalInputVal = (dom.goalInput ? dom.goalInput.value : "").trim();
+        const goalText = goalInputVal || (idea && idea.goal ? String(idea.goal).trim() : "");
+        const destUrl = state.recipeDestUrl || DEFAULT_DEST_URL;
+        const lines = [];
+        if (goalText) lines.push(goalText);
+        lines.push("cross - Future Creating App");
+        lines.push(destUrl);
+        return lines.join("\n");
       }
 
       function closeShareModal() {
@@ -2507,11 +2662,13 @@
 
       dom.openRecipeCardBtn.addEventListener("click", async () => {
         if (!state.currentIdea) return;
+        const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea);
+        state.currentIdea.screenshotDataUrl = shotUrl;
         await renderRecipeCardCanvas(state.currentIdea);
         dom.recipePreviewDrawer.classList.add("is-open");
-        if (shareModalThumb) shareModalThumb.src = state.currentIdea.ideaDataUrl || "";
+        if (shareModalThumb) shareModalThumb.src = shotUrl || state.currentIdea.ideaDataUrl || "";
         if (shareModalIdeaTitle) shareModalIdeaTitle.textContent = state.currentIdea.title || "生成されたアイデア";
-        if (shareModalPairText) shareModalPairText.textContent = `${state.currentIdea.imageA.name} × ${state.currentIdea.imageB.name}`;
+        if (shareModalPairText) { shareModalPairText.textContent = ""; shareModalPairText.style.display = "none"; }
         if (shareTextBox) shareTextBox.value = buildShareMessage(state.currentIdea);
         if (shareModalBackdrop) shareModalBackdrop.classList.add("is-open");
       });
@@ -2561,12 +2718,52 @@
         });
       }
 
+      const copyImageBtn = document.getElementById("copyImageBtn");
+      if (copyImageBtn) {
+        copyImageBtn.addEventListener("click", async () => {
+          if (!state.currentIdea) return;
+          const shotUrl = state.currentIdea.screenshotDataUrl || await captureShareScreenshotDataUrl(state.currentIdea);
+          state.currentIdea.screenshotDataUrl = shotUrl;
+          const file = dataUrlToFile(shotUrl, `cross-share-${Date.now()}.png`);
+
+          if (navigator.clipboard && window.ClipboardItem) {
+            try {
+              const res = await fetch(shotUrl);
+              const blob = await res.blob();
+              await navigator.clipboard.write([
+                new ClipboardItem({ [blob.type || "image/png"]: blob })
+              ]);
+              showToast("画像をクリップボードにコピーしました");
+              return;
+            } catch (_err) {
+              // fallback to download below
+            }
+          }
+
+          downloadDataUrl(shotUrl, file.name);
+          showToast("クリップボード非対応のため画像を保存しました");
+        });
+      }
+
       if (shareSystemBtn) {
         shareSystemBtn.addEventListener("click", async () => {
           if (!state.currentIdea) return;
           const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
+          const shotUrl = state.currentIdea.screenshotDataUrl || await captureShareScreenshotDataUrl(state.currentIdea);
+          state.currentIdea.screenshotDataUrl = shotUrl;
+          const file = dataUrlToFile(shotUrl, `cross-share-${Date.now()}.png`);
+
           if (navigator.share) {
             try {
+              if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                  title: `cross: ${state.currentIdea.title}`,
+                  text: msg,
+                  files: [file]
+                });
+                showToast("スクリーンショットを添付して共有シートを開きました");
+                return;
+              }
               await navigator.share({
                 title: `cross: ${state.currentIdea.title}`,
                 text: msg,
@@ -2575,38 +2772,16 @@
               showToast("共有シートを開きました");
               return;
             } catch (_err) {
-              // fallback to clipboard
+              // fallback to download + clipboard
             }
           }
+          downloadDataUrl(shotUrl, file.name);
           try {
             await navigator.clipboard.writeText(msg);
-            showToast("共有テキストをコピーしました");
+            showToast("画像を保存し、テキストをコピーしました");
           } catch (_err) {
-            showToast("共有に対応していません");
+            showToast("スクリーンショット画像を保存しました");
           }
-        });
-      }
-
-      if (modalCopyTextBtn) {
-        modalCopyTextBtn.addEventListener("click", async () => {
-          if (!state.currentIdea) return;
-          const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
-          try {
-            await navigator.clipboard.writeText(msg);
-            showToast("共有用テキストをコピーしました");
-          } catch (_err) {
-            showToast("コピーに失敗しました");
-          }
-        });
-      }
-
-      if (modalDownloadRecipeBtn) {
-        modalDownloadRecipeBtn.addEventListener("click", async () => {
-          if (!state.currentIdea) return;
-          await renderRecipeCardCanvas(state.currentIdea);
-          const dataUrl = dom.recipeCanvas.toDataURL("image/png");
-          downloadDataUrl(dataUrl, `cross-recipe-${Date.now()}.png`);
-          showToast("化学反応レシピカード（PNG）を保存しました");
         });
       }
 
@@ -2636,7 +2811,7 @@
       dom.copySummaryBtn.addEventListener("click", async () => {
         if (!state.currentIdea) return;
         const idea = state.currentIdea;
-        const text = `× cross（Future Creating App）\n${idea.imageA.name} × ${idea.imageB.name} → ${idea.title}\n${idea.desc}\n${state.recipeDestUrl}`;
+        const text = buildShareMessage(idea);
         try {
           await navigator.clipboard.writeText(text);
           showToast("シェア用テキストをコピーしました");
