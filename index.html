@@ -409,7 +409,6 @@
       background: var(--bg-card);
     }
 
-    /* ハイライトした文字列の下に出力結果を表示する正方形・点線囲いのスペース */
     .inline-square-output {
       display: none;
       width: 100%;
@@ -639,7 +638,6 @@
       margin: 8px 0 22px;
     }
 
-    /* 1. 画像 A と画像 B の切り取り */
     .output-crop-box {
       width: 100%;
       max-width: 400px;
@@ -655,7 +653,6 @@
       display: block;
     }
 
-    /* 2. 入力欄に入力されたテキスト */
     .output-goal-text {
       width: 100%;
       max-width: 440px;
@@ -669,7 +666,6 @@
       word-break: break-word;
     }
 
-    /* 3. 出力結果（画像）を置くスペース */
     .output-result-space {
       width: 100%;
       max-width: 400px;
@@ -760,6 +756,34 @@
 
     .btn-secondary-sm:hover {
       background: var(--bg-subtle);
+    }
+
+    .btn-action-clean {
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .btn-action-clean svg {
+      width: 17px;
+      height: 17px;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .btn-action-clean:hover {
+      background: var(--bg-subtle);
+      border-color: var(--accent-black);
     }
 
     .recipe-preview-drawer {
@@ -956,6 +980,167 @@
       line-height: 1.7;
     }
 
+
+    .share-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 18, 20, 0.48);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      animation: fadeInBackdrop 180ms ease-out;
+    }
+
+    .share-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    @keyframes fadeInBackdrop {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .share-modal {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 20px 48px rgba(17, 18, 20, 0.22);
+      animation: cardReveal 220ms var(--transition-med);
+    }
+
+    .share-modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .share-modal-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--text-primary);
+    }
+
+    .share-modal-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 18px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .share-modal-close:hover {
+      background: var(--bg-hover);
+    }
+
+    .share-preview-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+
+    .share-preview-thumb {
+      width: 52px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+    }
+
+    .share-preview-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .share-preview-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .share-preview-pair {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .share-channel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .share-channel-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .share-channel-btn:hover {
+      background: var(--bg-subtle);
+      transform: translateY(-1px);
+    }
+
+    .share-text-box {
+      width: 100%;
+      min-height: 84px;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      background: #f8f9fa;
+      padding: 10px 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      resize: vertical;
+      margin-bottom: 12px;
+      font-family: inherit;
+    }
+
+    .share-modal-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
     .toast {
       position: fixed;
       left: 50%;
@@ -1045,10 +1230,10 @@
       </div>
 
       <div class="header-right">
-        <div class="credit-pill" title="残クレジット">
+        <button type="button" id="creditRefillBtn" class="credit-pill" title="クリックでクレジットを12に補充" style="cursor: pointer;">
           <span class="credit-dot" aria-hidden="true"></span>
           <span id="creditText">12 CREDITS</span>
-        </div>
+        </button>
 
         <nav class="nav-tabs" aria-label="画面切り替え">
           <button type="button" class="nav-tab is-active" data-view="studio">STUDIO</button>
@@ -1141,7 +1326,7 @@
         <button type="button" id="runCrossBtn" class="run-cross-btn">
           <span>cross</span>
         </button>
-        <div class="run-note" id="runNote">画像を2枚選び、このボタンを押すと化学反応が始まります（1回 1 CREDIT 消費）</div>
+        <div class="run-note" id="runNote">画像を2枚選び、このボタンを押すと化学反応が起こります（1回 1 CREDIT 消費）</div>
       </div>
 
       <section class="reaction-stage" id="reactionStage" aria-live="polite">
@@ -1152,27 +1337,46 @@
 
       <article class="idea-result-card" id="ideaResultCard" aria-live="polite">
         <div class="idea-output-stack">
-          <!-- 1. 画像 A と画像 B の切り取り -->
           <div class="output-crop-box">
             <canvas id="ideaCanvas" class="idea-artwork-canvas" width="800" height="800" aria-label="画像 A と画像 B の切り取り"></canvas>
           </div>
 
-          <!-- 2. 入力欄に入力されたテキスト -->
           <div class="output-goal-text" id="outputGoalText"></div>
 
-          <!-- 3. 出力結果（画像）を置くスペース -->
           <div class="output-result-space" id="outputResultSpace" aria-label="出力結果（画像）を置くスペース"></div>
         </div>
 
         <div class="idea-actions">
-          <button type="button" id="openRecipeCardBtn" class="btn-primary-sm">
-            <span>化学反応レシピカードを作成</span>
+          <button type="button" id="openRecipeCardBtn" class="btn-action-clean" title="アイデアを共有" aria-label="アイデアを共有">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 15V3" />
+              <path d="M7.5 7.5L12 3l4.5 4.5" />
+              <path d="M8 11H7a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3h-1" />
+            </svg>
+            <span>アイデアを共有</span>
           </button>
-          <button type="button" id="recombineIdeaBtn" class="btn-secondary-sm">
-            <span>このIDEAを素材にして再掛け合わせ</span>
+          <button type="button" id="recombineIdeaBtn" class="btn-action-clean">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2.5v1.6" />
+              <path d="M7.2 3.8l0.8 1.4" />
+              <path d="M3.8 7.2l1.4 0.8" />
+              <path d="M2.5 12h1.6" />
+              <path d="M16.8 3.8l-0.8 1.4" />
+              <path d="M20.2 7.2l-1.4 0.8" />
+              <path d="M21.5 12h-1.6" />
+              <path d="M9.5 16.5h5v-1.2c0-1.1 0.8-1.9 1.5-2.8a5.2 5.2 0 1 0-8 0c0.7 0.9 1.5 1.7 1.5 2.8v1.2z" />
+              <path d="M9.8 18.6h4.4" />
+              <path d="M10.6 20.6a1.5 1.5 0 0 0 2.8 0" />
+            </svg>
+            <span>アイデアを活用</span>
           </button>
-          <button type="button" id="quickDownloadBtn" class="btn-secondary-sm">
-            <span>画像を保存</span>
+          <button type="button" id="quickDownloadBtn" class="btn-action-clean">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="M7.5 10.5L12 15l4.5-4.5" />
+              <path d="M4 15v3a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-3" />
+            </svg>
+            <span>アイデアを保存</span>
           </button>
         </div>
 
@@ -1250,6 +1454,68 @@
         <div id="archiveList" class="archive-list"></div>
       </div>
     </section>
+  </div>
+
+
+  <div class="share-modal-backdrop" id="shareModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="share-modal">
+      <div class="share-modal-header">
+        <h2 id="shareModalTitle" class="share-modal-title">アイデアを共有</h2>
+        <button type="button" id="closeShareModalBtn" class="share-modal-close" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="share-preview-strip">
+        <img id="shareModalThumb" src="" alt="" class="share-preview-thumb" />
+        <div class="share-preview-meta">
+          <div id="shareModalIdeaTitle" class="share-preview-title"></div>
+          <div id="shareModalPairText" class="share-preview-pair"></div>
+        </div>
+      </div>
+
+      <div class="share-channel-grid">
+        <button type="button" id="shareMailBtn" class="share-channel-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+          </svg>
+          <span>メールで共有</span>
+        </button>
+
+        <button type="button" id="shareXBtn" class="share-channel-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+          </svg>
+          <span>X で共有</span>
+        </button>
+
+        <button type="button" id="shareLineBtn" class="share-channel-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+          </svg>
+          <span>LINE で共有</span>
+        </button>
+
+        <button type="button" id="shareSystemBtn" class="share-channel-btn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 15V3" />
+            <path d="M7.5 7.5L12 3l4.5 4.5" />
+            <path d="M8 11H7a3 3 0 0 0-3 3v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3h-1" />
+          </svg>
+          <span>その他アプリ</span>
+        </button>
+      </div>
+
+      <textarea id="shareTextBox" class="share-text-box" aria-label="共有テキスト"></textarea>
+
+      <div class="share-modal-footer">
+        <button type="button" id="modalCopyTextBtn" class="btn-secondary-sm">
+          <span>テキストをコピー</span>
+        </button>
+        <button type="button" id="modalDownloadRecipeBtn" class="btn-primary-sm">
+          <span>レシピカードPNGを保存</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1495,12 +1761,15 @@
         const saved = localStorage.getItem(CREDIT_STORAGE_KEY);
         if (saved !== null) {
           const parsed = Number.parseInt(saved, 10);
-          if (Number.isFinite(parsed) && parsed >= 0) {
+          if (Number.isFinite(parsed) && parsed > 0) {
             state.credits = parsed;
+          } else {
+            state.credits = 12;
+            localStorage.setItem(CREDIT_STORAGE_KEY, "12");
           }
         }
       } catch (_err) {
-        // ignore
+        state.credits = 12;
       }
     }
 
@@ -1690,7 +1959,6 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // 外枠の角丸クリップ（スクリーンショット1の切り取りスタイル）
       ctx.save();
       ctx.beginPath();
       ctx.roundRect(0, 0, w, h, 44);
@@ -1703,7 +1971,6 @@
         ctx.fillStyle = "#dde1e5";
         ctx.fillRect(halfW, 0, halfW, h);
 
-        // 中央の境界線
         ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
         ctx.fillRect(halfW - 1.5, 0, 3, h);
 
@@ -1763,7 +2030,6 @@
         }
       }
 
-      // 中央の × マーク
       const cx = w / 2;
       const cy = h / 2;
       ctx.save();
@@ -1982,13 +2248,11 @@
     function displayIdea(idea) {
       state.currentIdea = idea;
 
-      // 2. 入力欄に入力されたテキスト
       if (dom.outputGoalText) {
         dom.outputGoalText.textContent = idea.goal || "";
         dom.outputGoalText.style.display = idea.goal ? "" : "none";
       }
 
-      // 3. 出力結果（画像）を置くスペース
       if (dom.outputResultSpace) {
         if (idea.remoteImageUrl) {
           dom.outputResultSpace.innerHTML = `<img src="${escapeHtml(idea.remoteImageUrl)}" alt="${escapeHtml(idea.goal || "出力結果画像")}" />`;
@@ -2011,8 +2275,9 @@
         return;
       }
       if (state.credits <= 0) {
-        showToast("クレジット残高が 0 です");
-        return;
+        state.credits = 12;
+        updateCreditUI();
+        showToast("クレジットを 12 に補充しました");
       }
 
       dom.runCrossBtn.disabled = true;
@@ -2108,6 +2373,15 @@
     }
 
     function bindEvents() {
+      const creditRefillBtn = document.getElementById("creditRefillBtn");
+      if (creditRefillBtn) {
+        creditRefillBtn.addEventListener("click", () => {
+          state.credits = 12;
+          updateCreditUI();
+          showToast("クレジットを 12 CREDITS に補充しました");
+        });
+      }
+
       if (dom.brandReloadBtn) {
         dom.brandReloadBtn.addEventListener("click", () => {
           window.location.reload();
@@ -2208,12 +2482,133 @@
 
       dom.runCrossBtn.addEventListener("click", runCrossGeneration);
 
+      const shareModalBackdrop = document.getElementById("shareModalBackdrop");
+      const closeShareModalBtn = document.getElementById("closeShareModalBtn");
+      const shareModalThumb = document.getElementById("shareModalThumb");
+      const shareModalIdeaTitle = document.getElementById("shareModalIdeaTitle");
+      const shareModalPairText = document.getElementById("shareModalPairText");
+      const shareTextBox = document.getElementById("shareTextBox");
+      const shareMailBtn = document.getElementById("shareMailBtn");
+      const shareXBtn = document.getElementById("shareXBtn");
+      const shareLineBtn = document.getElementById("shareLineBtn");
+      const shareSystemBtn = document.getElementById("shareSystemBtn");
+      const modalCopyTextBtn = document.getElementById("modalCopyTextBtn");
+      const modalDownloadRecipeBtn = document.getElementById("modalDownloadRecipeBtn");
+
+      function buildShareMessage(idea) {
+        return `× cross（Future Creating App）\n${idea.imageA.name} × ${idea.imageB.name} → ${idea.title}\n${idea.desc}\n${state.recipeDestUrl}`;
+      }
+
+      function closeShareModal() {
+        if (shareModalBackdrop) {
+          shareModalBackdrop.classList.remove("is-open");
+        }
+      }
+
       dom.openRecipeCardBtn.addEventListener("click", async () => {
         if (!state.currentIdea) return;
         await renderRecipeCardCanvas(state.currentIdea);
         dom.recipePreviewDrawer.classList.add("is-open");
-        dom.recipePreviewDrawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (shareModalThumb) shareModalThumb.src = state.currentIdea.ideaDataUrl || "";
+        if (shareModalIdeaTitle) shareModalIdeaTitle.textContent = state.currentIdea.title || "生成されたアイデア";
+        if (shareModalPairText) shareModalPairText.textContent = `${state.currentIdea.imageA.name} × ${state.currentIdea.imageB.name}`;
+        if (shareTextBox) shareTextBox.value = buildShareMessage(state.currentIdea);
+        if (shareModalBackdrop) shareModalBackdrop.classList.add("is-open");
       });
+
+      if (closeShareModalBtn) {
+        closeShareModalBtn.addEventListener("click", closeShareModal);
+      }
+
+      if (shareModalBackdrop) {
+        shareModalBackdrop.addEventListener("click", (e) => {
+          if (e.target === shareModalBackdrop) closeShareModal();
+        });
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && shareModalBackdrop && shareModalBackdrop.classList.contains("is-open")) {
+          closeShareModal();
+        }
+      });
+
+      if (shareMailBtn) {
+        shareMailBtn.addEventListener("click", () => {
+          if (!state.currentIdea) return;
+          const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
+          const subject = encodeURIComponent(`cross アイデア共有: ${state.currentIdea.title}`);
+          const body = encodeURIComponent(msg);
+          window.location.href = `mailto:?subject=${subject}&body=${body}`;
+          showToast("メールアプリを起動しました");
+        });
+      }
+
+      if (shareXBtn) {
+        shareXBtn.addEventListener("click", () => {
+          if (!state.currentIdea) return;
+          const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
+          const intentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(msg)}`;
+          window.open(intentUrl, "_blank", "noopener,noreferrer");
+        });
+      }
+
+      if (shareLineBtn) {
+        shareLineBtn.addEventListener("click", () => {
+          if (!state.currentIdea) return;
+          const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
+          const lineUrl = `https://social-plugins.line.me/lineit/share?text=${encodeURIComponent(msg)}`;
+          window.open(lineUrl, "_blank", "noopener,noreferrer");
+        });
+      }
+
+      if (shareSystemBtn) {
+        shareSystemBtn.addEventListener("click", async () => {
+          if (!state.currentIdea) return;
+          const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: `cross: ${state.currentIdea.title}`,
+                text: msg,
+                url: state.recipeDestUrl
+              });
+              showToast("共有シートを開きました");
+              return;
+            } catch (_err) {
+              // fallback to clipboard
+            }
+          }
+          try {
+            await navigator.clipboard.writeText(msg);
+            showToast("共有テキストをコピーしました");
+          } catch (_err) {
+            showToast("共有に対応していません");
+          }
+        });
+      }
+
+      if (modalCopyTextBtn) {
+        modalCopyTextBtn.addEventListener("click", async () => {
+          if (!state.currentIdea) return;
+          const msg = (shareTextBox ? shareTextBox.value : "") || buildShareMessage(state.currentIdea);
+          try {
+            await navigator.clipboard.writeText(msg);
+            showToast("共有用テキストをコピーしました");
+          } catch (_err) {
+            showToast("コピーに失敗しました");
+          }
+        });
+      }
+
+      if (modalDownloadRecipeBtn) {
+        modalDownloadRecipeBtn.addEventListener("click", async () => {
+          if (!state.currentIdea) return;
+          await renderRecipeCardCanvas(state.currentIdea);
+          const dataUrl = dom.recipeCanvas.toDataURL("image/png");
+          downloadDataUrl(dataUrl, `cross-recipe-${Date.now()}.png`);
+          showToast("化学反応レシピカード（PNG）を保存しました");
+        });
+      }
 
       if (dom.recipeDestUrlInput) {
         dom.recipeDestUrlInput.addEventListener("change", (e) => {
