@@ -1067,7 +1067,6 @@
       line-height: 1.7;
     }
 
-
     .share-modal-backdrop {
       display: none;
       position: fixed;
@@ -1412,8 +1411,6 @@
             maxlength="120"
             placeholder="例: もし A と B が・・・だったら？／ もし A に B が・・・だったら？／ もし A を B に・・・したら？"
           />
-
-
         </div>
       </section>
 
@@ -1564,7 +1561,6 @@
       </div>
     </section>
   </div>
-
 
   <div class="share-modal-backdrop" id="shareModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
     <div class="share-modal">
@@ -1980,12 +1976,6 @@
       }
     }
 
-    function getOutputDimensions() {
-      return state.outputOrientation === "landscape"
-        ? { width: 960, height: 720 }
-        : { width: 720, height: 960 };
-    }
-
     function syncOutputOrientationUI(showMessage = false) {
       const isLandscape = state.outputOrientation === "landscape";
       const btn = dom.toggleOutputOrientationBtn || document.getElementById("toggleOutputOrientationBtn");
@@ -2292,7 +2282,6 @@
       return currentY + lineHeight;
     }
 
-    
     async function captureShareScreenshotDataUrl(idea) {
       const w = 900;
       const cropBoxSize = 360;
@@ -2323,7 +2312,6 @@
           : null);
       const genImgEl = generatedSrc ? await loadImageElement(generatedSrc) : null;
 
-      // Measure wrapped goal lines first so canvas height adapts cleanly
       const measureCtx = document.createElement("canvas").getContext("2d");
       measureCtx.font = "600 26px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
       const maxTextWidth = w - 120;
@@ -2352,13 +2340,11 @@
       outCanvas.height = totalHeight;
       const ctx = outCanvas.getContext("2d");
 
-      // White card background
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, w, totalHeight);
 
       let curY = 44;
 
-      // (1) 画像1と画像2の切り取り
       const cropX = (w - cropBoxSize) / 2;
       if (cropImgEl) {
         ctx.save();
@@ -2370,7 +2356,6 @@
       }
       curY += cropBoxSize + 30;
 
-      // (2) 入力された文字列
       if (lines.length > 0) {
         ctx.fillStyle = "#2d3135";
         ctx.font = "600 26px -apple-system, BlinkMacSystemFont, 'Hiragino Sans', sans-serif";
@@ -2382,7 +2367,6 @@
       }
       curY += textBlockHeight + 22;
 
-      // (3) 生成された画像（または出力枠）
       const resX = (w - resultBoxW) / 2;
       if (genImgEl) {
         ctx.save();
@@ -2579,7 +2563,21 @@
       dom.ideaResultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
-    async function runCrossGeneration() {
+    async function runCrossGeneration(event) {
+      if (event) {
+        event.preventDefault();
+      }
+
+      const goalEl = dom.goalInput || document.getElementById("goalInput");
+      const rawGoal = goalEl ? goalEl.value : "";
+
+      if (rawGoal.trim() === "") {
+        const shouldCancel = window.confirm("２つの画像を掛け合わせる目的を入力した方があなたのニーズにより近いアイデアを作成できます。");
+        if (shouldCancel) {
+          return;
+        }
+      }
+
       if (!state.imageA || !state.imageB) {
         showToast("IMAGE A と IMAGE B の両方を選んでください");
         return;
@@ -2597,8 +2595,6 @@
       await playCollisionAnimation(state.imageA, state.imageB);
 
       const now = Date.now();
-      const goalEl = dom.goalInput || document.getElementById("goalInput");
-      const rawGoal = goalEl ? goalEl.value : "";
       const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
       const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
       await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
@@ -2858,7 +2854,6 @@
       dom.openRecipeCardBtn.addEventListener("click", async () => {
         if (!state.currentIdea) return;
         isAppShareMode = false;
-        if (!state.currentIdea) return;
         const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea);
         state.currentIdea.screenshotDataUrl = shotUrl;
         await renderRecipeCardCanvas(state.currentIdea);
