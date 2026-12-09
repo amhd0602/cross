@@ -8,30 +8,36 @@ function parseDataUrl(dataUrl) {
   };
 }
 
-function buildPracticalIdeaPrompt({ imageA, imageB, goal, outputOrientation, customPrompt }) {
+function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, customPrompt, hasImgA, hasImgB }) {
   const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
   const cleanGoal = (goal || "").trim() || "新しい実用アイデアを生み出す";
 
-  if (customPrompt && typeof customPrompt === "string" && customPrompt.trim()) {
-    return customPrompt.trim();
+  const basePrompt = (customPrompt && typeof customPrompt === "string" && customPrompt.trim())
+    ? customPrompt.trim()
+    : [
+        "あなたは「cross（Human Intelligence × Artificial Intelligence）」のためのアイデア可視化エンジンです。",
+        `GOAL（問い・目的）：${cleanGoal}`,
+        `出力アスペクト比：${aspectLabel}`,
+        "画像Aと画像Bを単に並べるコラージュではなく、両者の性質や構造を組み合わせ、GOALを叶える実用性のある新しいアイデア・道具・仕組み・シーンを1枚のビジュアルで表現してください。"
+      ].join("\n");
+
+  const attachmentNotes = [];
+  if (hasImgA) {
+    attachmentNotes.push(`添付画像1枚目：画像A（${imageA?.name || "Image A"}）`);
+  }
+  if (hasImgB) {
+    attachmentNotes.push(`添付画像2枚目：画像B（${imageB?.name || "Image B"}）`);
   }
 
-  return [
-    "あなたは「cross（Human Intelligence × Artificial Intelligence）」のためのアイデア可視化エンジンです。",
-    "GOAL（問い・目的）の言語に合わせて出力してください。",
+  const strictRules = [
     "",
-    "【入力】",
-    `- 画像A：${imageA?.name || "Image A"}`,
-    `- 画像B：${imageB?.name || "Image B"}`,
-    `- GOAL（問い・目的）：${cleanGoal}`,
-    `- 出力アスペクト比：${aspectLabel}`,
-    "",
-    "【ルール】",
-    "1. 画像Aと画像Bを単に並べる・切り貼りするだけのコラージュにはしないでください。",
-    "2. 画像Aと画像Bが持つ性質・構造・役割の本質を組み合わせ、GOALを叶える「現実的かつ実用性のある新しいアイデア・道具・仕組み・シーン」を1つ考案してください。",
-    "3. 考案した実用アイデアの仕組みや使い方が直感的に伝わる、クリーンで分かりやすい1枚の画像を、指定されたアスペクト比で生成してください。",
-    "4. 画像内に余計な説明文やキャプションは入れず、ビジュアルそのものでアイデアを表現してください（必要な場合のみ最小限の記号やラベルに留める）。"
+    "【画像生成ルール】",
+    ...(attachmentNotes.length ? attachmentNotes : []),
+    "- 切り貼りや単なる合成ではなく、GOALに沿った新しいアイデア・仕組み・プロダクト・シーンとして自然に統合された1枚の画像を生成してください。",
+    "- 画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・吹き出し・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
   ].join("\n");
+
+  return `${basePrompt}${strictRules}`;
 }
 
 export default async function handler(req, res) {
@@ -64,22 +70,23 @@ export default async function handler(req, res) {
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
-    const instructionText = buildPracticalIdeaPrompt({
+    const parsedA = parseDataUrl(imageA?.src);
+    const parsedB = parseDataUrl(imageB?.src);
+
+    const instructionText = buildInstructionPrompt({
       imageA,
       imageB,
       goal,
       outputOrientation,
-      customPrompt: prompt
+      customPrompt: prompt,
+      hasImgA: Boolean(parsedA),
+      hasImgB: Boolean(parsedB)
     });
 
     const parts = [{ text: instructionText }];
-
-    const parsedA = parseDataUrl(imageA?.src);
     if (parsedA) {
       parts.push({ inlineData: parsedA });
     }
-
-    const parsedB = parseDataUrl(imageB?.src);
     if (parsedB) {
       parts.push({ inlineData: parsedB });
     }

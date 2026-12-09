@@ -1758,12 +1758,13 @@
       const lang = detectInputLanguage(cleanGoal);
       return [
         "ROLE: You are cross, a Future Creating App combining Human Intelligence × Artificial Intelligence.",
-        `LANGUAGE RULE: Respond in ${lang.label} matching the user's input language.`,
+        `LANGUAGE RULE: Follow ${lang.label} for intent interpretation, but do not draw text inside the generated image.`,
         `INPUT A: ${imgA ? imgA.name : "Image A"}`,
         `INPUT B: ${imgB ? imgB.name : "Image B"}`,
         `GOAL: ${cleanGoal}`,
         `OUTPUT ASPECT RATIO: ${state.outputOrientation === "landscape" ? "Landscape (横長 4:3)" : "Portrait (縦長 3:4)"}`,
-        "TASK: Do not merely merge two images; invent a novel, practical yet imaginative concept/object/experience that fulfills GOAL and render a cohesive hybrid visual artwork."
+        "TASK: Do not merely merge two images; invent a novel, practical yet imaginative concept/object/experience that fulfills GOAL and render a cohesive hybrid visual artwork.",
+        "STRICT NO-TEXT RULE: Pure visual artwork only. No text, no letters, no words, no numbers, no signs, no speech bubbles, no UI labels, and no watermarks."
       ].join("\n");
     }
 
