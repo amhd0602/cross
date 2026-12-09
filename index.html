@@ -19,6 +19,7 @@
       --border-strong: #c8cdd3;
       --accent-black: #6a7075;
       --accent-white: #ffffff;
+      --slot-a-label-color: rgba(110, 103, 95, 0.52);
       --radius-lg: 20px;
       --radius-md: 14px;
       --radius-sm: 10px;
@@ -223,6 +224,17 @@
       color: var(--text-muted);
     }
 
+    .cross-stage-title {
+      margin: 0 auto 14px;
+      max-width: 480px;
+      text-align: center;
+      font-size: 32px;
+      font-weight: 400;
+      line-height: 1.35;
+      letter-spacing: 0.02em;
+      color: var(--slot-a-label-color);
+    }
+
     .layout-toggle-btn {
       width: 46px;
       height: 46px;
@@ -382,7 +394,7 @@
     }
 
     #slotCardA .slot-center-label {
-      color: rgba(110, 103, 95, 0.52);
+      color: var(--slot-a-label-color);
       text-shadow: 0 1px 6px rgba(255, 255, 255, 0.5);
     }
 
@@ -1375,6 +1387,8 @@
           </div>
         </div>
 
+        <h2 class="cross-stage-title">何か新しいものを生み出して、世界を驚かせよう！</h2>
+
         <div class="cross-stage" id="crossStage">
           <div class="slot-card" id="slotCardA" data-slot="A">
             <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード">
@@ -1445,7 +1459,7 @@
             <span>cross</span>
           </button>
         </div>
-        <div class="run-note" id="runNote">画像を2枚選び、このボタンを押すと化学反応が起こります（1回 1 CREDIT 消費）</div>
+        <div class="run-note" id="runNote">画像を2枚選び、あなただけの問いを入力してこのボタンを押すと、化学反応が起こります（1回 1 CREDIT 消費）</div>
       </div>
 
       <section class="reaction-stage" id="reactionStage" aria-live="polite">
