@@ -60,7 +60,7 @@ export default async function handler(req, res) {
       goal = "",
       outputOrientation = "portrait",
       prompt = "",
-      model = process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image"
+      model = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image"
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
@@ -99,7 +99,7 @@ export default async function handler(req, res) {
           }
         ],
         generationConfig: {
-          responseModalities: ["IMAGE", "TEXT"],
+          responseModalities: ["IMAGE"],
           imageConfig: {
             aspectRatio
           }
