@@ -2032,26 +2032,62 @@
       };
     }
 
+    async function compressDataUrlForApi(dataUrl, maxDim = 768, quality = 0.82) {
+      if (!dataUrl || typeof dataUrl !== "string") return null;
+      const img = await loadImageElement(dataUrl);
+      if (!img || !img.width || !img.height) return dataUrl;
+
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      return canvas.toDataURL("image/jpeg", quality);
+    }
+
     async function requestIdeaSynthesis(imgA, imgB, goalText, promptText) {
       const endpoint = (dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint || "").trim();
-      const fallbackGoal = (goalText || "").trim() || "新しい価値と体験を生み出す";
+      const fallbackGoal = (goalText || "").trim() || "新しい実用アイデアを生み出す";
       if (state.useLiveApi && endpoint) {
         try {
+          const [compactSrcA, compactSrcB] = await Promise.all([
+            compressDataUrlForApi(imgA?.src),
+            compressDataUrlForApi(imgB?.src)
+          ]);
+
           const res = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              imageA: imgA.name,
-              imageB: imgB.name,
+              imageA: {
+                name: imgA?.name || "Image A",
+                src: compactSrcA
+              },
+              imageB: {
+                name: imgB?.name || "Image B",
+                src: compactSrcB
+              },
               goal: fallbackGoal,
+              outputOrientation: state.outputOrientation,
               prompt: promptText
             })
           });
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
-          }
           const data = await res.json();
-          if (data && (data.title || data.desc)) {
+          if (!res.ok) {
+            throw new Error(data?.error || `HTTP ${res.status}`);
+          }
+          if (data && (data.title || data.desc || data.imageUrl)) {
             const base = buildIdeaMetadata(imgA, imgB, fallbackGoal);
             return {
               ...base,
