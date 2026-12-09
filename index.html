@@ -233,6 +233,16 @@
       line-height: 1.35;
       letter-spacing: 0.02em;
       color: var(--slot-a-label-color);
+      transition: opacity 220ms ease, max-height 260ms ease, margin 260ms ease;
+      max-height: 120px;
+      overflow: hidden;
+    }
+
+    .cross-stage-title.is-hidden {
+      opacity: 0;
+      max-height: 0;
+      margin-bottom: 0;
+      pointer-events: none;
     }
 
     .layout-toggle-btn {
@@ -1412,7 +1422,7 @@
           </div>
         </div>
 
-        <h2 class="cross-stage-title">何か新しいものを作って、<br />世界を驚かせよう！</h2>
+        <h2 id="crossStageTitle" class="cross-stage-title">何か新しいものを作って、<br />世界を驚かせよう！</h2>
 
         <div class="cross-stage" id="crossStage">
           <div class="slot-card" id="slotCardA" data-slot="A">
@@ -1716,7 +1726,8 @@
       recipeDestUrl: DEFAULT_DEST_URL,
       creatorName: "",
       useLiveApi: false,
-      apiEndpoint: ""
+      apiEndpoint: "",
+      hasDismissedIntroTitle: false
     };
 
     function formatCreatorByline(rawName) {
@@ -1855,6 +1866,7 @@
       creditText: document.getElementById("creditText"),
       brandReloadBtn: document.getElementById("brandReloadBtn"),
 
+      crossStageTitle: document.getElementById("crossStageTitle"),
       slotCardA: document.getElementById("slotCardA"),
       slotCardB: document.getElementById("slotCardB"),
       crossStage: document.getElementById("crossStage"),
@@ -1928,7 +1940,20 @@
         .replace(/"/g, "&quot;");
     }
 
+    function dismissIntroTitle() {
+      if (state.hasDismissedIntroTitle) return;
+      state.hasDismissedIntroTitle = true;
+      const el = dom.crossStageTitle || document.getElementById("crossStageTitle");
+      if (el) {
+        el.classList.add("is-hidden");
+        el.setAttribute("aria-hidden", "true");
+      }
+    }
+
     function switchView(viewName) {
+      if (viewName !== "studio") {
+        dismissIntroTitle();
+      }
       const isStudio = viewName === "studio";
       dom.viewStudio.style.display = isStudio ? "" : "none";
       dom.viewArchive.style.display = isStudio ? "none" : "";
@@ -2114,6 +2139,7 @@
     window.toggleSplitOrientation = toggleSplitOrientation;
 
     function setSlotImage(slot, imgObj) {
+      dismissIntroTitle();
       if (slot === "A") {
         state.imageA = imgObj;
         dom.previewA.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" /><span class="slot-center-label" aria-hidden="true">A</span>`;
@@ -2664,6 +2690,7 @@
       if (event) {
         event.preventDefault();
       }
+      dismissIntroTitle();
 
       const goalEl = dom.goalInput || document.getElementById("goalInput");
       const rawGoal = goalEl ? goalEl.value : "";
@@ -2855,6 +2882,7 @@
 
       if (dom.goalInput) {
         dom.goalInput.addEventListener("input", () => {
+          dismissIntroTitle();
           syncEngineSettingsUI();
         });
       }
