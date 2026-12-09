@@ -1232,6 +1232,31 @@
       transform: translateY(-1px);
     }
 
+    .share-creator-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .share-creator-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .share-creator-input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: #f8f9fa;
+      font-size: 12px;
+      color: var(--text-primary);
+    }
+
     .share-text-box {
       width: 100%;
       min-height: 84px;
@@ -1622,6 +1647,17 @@
         </button>
       </div>
 
+      <div class="share-creator-row">
+        <label for="shareCreatorNameInput" class="share-creator-label">作成者名:</label>
+        <input
+          type="text"
+          id="shareCreatorNameInput"
+          class="share-creator-input"
+          value="user name"
+          placeholder="user name"
+        />
+      </div>
+
       <textarea id="shareTextBox" class="share-text-box" aria-label="共有テキスト"></textarea>
 
       <div class="share-modal-footer">
@@ -1648,9 +1684,15 @@
       splitOrientation: "horizontal",
       outputOrientation: "portrait",
       recipeDestUrl: DEFAULT_DEST_URL,
+      creatorName: "user name",
       useLiveApi: false,
       apiEndpoint: ""
     };
+
+    function formatCreatorByline(rawName) {
+      const name = String(rawName || "").trim() || "user name";
+      return `created by ${name} with cross`;
+    }
 
     function detectInputLanguage(text) {
       const sample = String(text || "").trim();
@@ -1671,7 +1713,7 @@
     }
 
     function buildCrossPrompt(imgA, imgB, goalText) {
-      const cleanGoal = (goalText || "").trim() || "もし A と B が・・・だったら？";
+      const cleanGoal = (goalText || "").trim() || "もし A と B が・・・したら？";
       const lang = detectInputLanguage(cleanGoal);
       return [
         "ROLE: You are cross, a Future Creating App combining Human Intelligence × Artificial Intelligence.",
@@ -2095,8 +2137,8 @@
       ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     }
 
-    function drawCreatedByCross(ctx, x, y, w, h) {
-      const label = "created by cross";
+    function drawCreatedByCross(ctx, x, y, w, h, labelText = "created by cross") {
+      const label = labelText || "created by cross";
       const fontSize = Math.max(14, Math.round(Math.min(w, h) * 0.026));
       ctx.save();
       ctx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif`;
@@ -2306,13 +2348,14 @@
       return currentY + lineHeight;
     }
 
-    async function captureShareScreenshotDataUrl(idea) {
+    async function captureShareScreenshotDataUrl(idea, creatorBylineText = null) {
       const w = 900;
       const cropBoxSize = 360;
       const orient = (idea && idea.outputOrientation) || state.outputOrientation || "portrait";
       const resultBoxW = orient === "landscape" ? 420 : 315;
       const resultBoxH = orient === "landscape" ? 315 : 420;
       const goalText = ((idea && idea.goal) || (dom.goalInput ? dom.goalInput.value : "") || "").trim();
+      const bylineLabel = creatorBylineText || formatCreatorByline(state.creatorName);
 
       const tempCropCanvas = document.createElement("canvas");
       tempCropCanvas.width = 800;
@@ -2398,7 +2441,7 @@
         ctx.roundRect(resX, curY, resultBoxW, resultBoxH, 24);
         ctx.clip();
         drawCoverImage(ctx, genImgEl, resX, curY, resultBoxW, resultBoxH);
-        drawCreatedByCross(ctx, resX, curY, resultBoxW, resultBoxH);
+        drawCreatedByCross(ctx, resX, curY, resultBoxW, resultBoxH, bylineLabel);
         ctx.restore();
 
         ctx.strokeStyle = "#dfe2e6";
@@ -2417,7 +2460,7 @@
         ctx.restore();
       }
 
-      drawCreatedByCross(ctx, 0, 0, w, totalHeight);
+      drawCreatedByCross(ctx, 0, 0, w, totalHeight, bylineLabel);
 
       return outCanvas.toDataURL("image/png");
     }
@@ -2825,6 +2868,7 @@
       const shareModalThumb = document.getElementById("shareModalThumb");
       const shareModalIdeaTitle = document.getElementById("shareModalIdeaTitle");
       const shareModalPairText = document.getElementById("shareModalPairText");
+      const shareCreatorNameInput = document.getElementById("shareCreatorNameInput");
       const shareTextBox = document.getElementById("shareTextBox");
       const shareMailBtn = document.getElementById("shareMailBtn");
       const shareXBtn = document.getElementById("shareXBtn");
@@ -2832,6 +2876,18 @@
       const shareSystemBtn = document.getElementById("shareSystemBtn");
 
       let isAppShareMode = false;
+
+      if (shareCreatorNameInput) {
+        shareCreatorNameInput.value = state.creatorName;
+        shareCreatorNameInput.addEventListener("input", async (e) => {
+          state.creatorName = e.target.value;
+          if (!isAppShareMode && state.currentIdea) {
+            const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea, formatCreatorByline(state.creatorName));
+            state.currentIdea.screenshotDataUrl = shotUrl;
+            if (shareModalThumb) shareModalThumb.src = shotUrl || state.currentIdea.ideaDataUrl || "";
+          }
+        });
+      }
 
       function getBrandIconDataUrl() {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#0b0c0e"/><line x1="98" y1="22" x2="22" y2="98" stroke="#8a9099" stroke-width="5.2"/><line x1="20" y1="20" x2="100" y2="100" stroke="#ffffff" stroke-width="5.4"/></svg>`;
@@ -2878,7 +2934,10 @@
       dom.openRecipeCardBtn.addEventListener("click", async () => {
         if (!state.currentIdea) return;
         isAppShareMode = false;
-        const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea);
+        if (shareCreatorNameInput) {
+          state.creatorName = shareCreatorNameInput.value;
+        }
+        const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea, formatCreatorByline(state.creatorName));
         state.currentIdea.screenshotDataUrl = shotUrl;
         await renderRecipeCardCanvas(state.currentIdea);
         dom.recipePreviewDrawer.classList.add("is-open");
@@ -2938,7 +2997,11 @@
       if (copyImageBtn) {
         copyImageBtn.addEventListener("click", async () => {
           if (!state.currentIdea) return;
-          const shotUrl = state.currentIdea.screenshotDataUrl || await captureShareScreenshotDataUrl(state.currentIdea);
+          if (shareCreatorNameInput) {
+            state.creatorName = shareCreatorNameInput.value;
+          }
+          const bylineLabel = formatCreatorByline(state.creatorName);
+          const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea, bylineLabel);
           state.currentIdea.screenshotDataUrl = shotUrl;
           const file = dataUrlToFile(shotUrl, `cross-share-${Date.now()}.png`);
 
@@ -2987,7 +3050,7 @@
             }
             return;
           }
-          const shotUrl = state.currentIdea.screenshotDataUrl || await captureShareScreenshotDataUrl(state.currentIdea);
+          const shotUrl = state.currentIdea.screenshotDataUrl || await captureShareScreenshotDataUrl(state.currentIdea, formatCreatorByline(state.creatorName));
           state.currentIdea.screenshotDataUrl = shotUrl;
           const file = dataUrlToFile(shotUrl, `cross-share-${Date.now()}.png`);
 
