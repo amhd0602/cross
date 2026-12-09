@@ -2795,7 +2795,7 @@
           <p class="archive-idea-desc">${escapeHtml(item.desc)}</p>
           <div class="archive-actions">
             <button type="button" class="btn-primary-sm" data-action="reuse-idea" data-id="${escapeHtml(item.id)}">アイデアを活用</button>
-            <button type="button" class="btn-secondary-sm" data-action="reuse-pair" data-id="${escapeHtml(item.id)}">素材ペアを呼出</button>
+            <button type="button" class="btn-secondary-sm" data-action="reuse-pair" data-id="${escapeHtml(item.id)}">画像ペアを呼出</button>
             <button type="button" class="btn-secondary-sm" data-action="delete" data-id="${escapeHtml(item.id)}">削除</button>
           </div>
         `;
@@ -3279,7 +3279,7 @@
           setSlotImage("B", target.imageB);
           if (target.goal) dom.goalInput.value = target.goal;
           window.scrollTo({ top: 0, behavior: "smooth" });
-          showToast("過去の素材ペアを呼び出しました");
+          showToast("過去の画像ペアを呼び出しました");
         } else if (action === "delete") {
           await deleteIdeaFromDB(id);
           renderArchiveList();
