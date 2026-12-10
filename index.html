@@ -228,14 +228,21 @@
       margin: 0 auto 14px;
       max-width: 480px;
       text-align: center;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 400;
-      line-height: 1.35;
+      line-height: 1.4;
       letter-spacing: 0.02em;
       color: var(--slot-a-label-color);
       transition: opacity 220ms ease, max-height 260ms ease, margin 260ms ease;
-      max-height: 120px;
+      max-height: 140px;
       overflow: hidden;
+    }
+
+    .cross-stage-title .title-sub {
+      display: block;
+      font-size: 15px;
+      margin-top: 4px;
+      opacity: 0.88;
     }
 
     .cross-stage-title.is-hidden {
@@ -1714,6 +1721,17 @@
     const DEFAULT_DEST_URL = "https://cross.example.com";
     const CREDIT_STORAGE_KEY = "cross_credits_v1";
 
+    const INTRO_TITLES = [
+      "何か新しいものを作って、<br />世界を驚かせよう！",
+      "もっと未来について語ろう！",
+      'Just cross them<span class="title-sub">とにかくそれらを掛け合わせてみよう</span>',
+      'Idea First!<span class="title-sub">まずアイデアから始めよう！</span>',
+      "cross - 未来創造アプリ",
+      "cross - Future Creating App",
+      "「未来」を提案しよう",
+      "新しいアイデアは降ってこない、<br />掛け合わせるものだ"
+    ];
+
     const state = {
       credits: 12,
       imageA: null,
@@ -1729,6 +1747,13 @@
       apiEndpoint: "",
       hasDismissedIntroTitle: false
     };
+
+    function setRandomIntroTitle() {
+      const el = dom.crossStageTitle || document.getElementById("crossStageTitle");
+      if (!el || !INTRO_TITLES.length) return;
+      const randomIndex = Math.floor(Math.random() * INTRO_TITLES.length);
+      el.innerHTML = INTRO_TITLES[randomIndex];
+    }
 
     function formatCreatorByline(rawName) {
       const name = String(rawName || "").trim();
@@ -3326,6 +3351,7 @@
     }
 
     async function initApp() {
+      setRandomIntroTitle();
       loadSavedCredits();
       syncSplitLayoutUI(false);
       syncOutputOrientationUI(false);
