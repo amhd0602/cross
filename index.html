@@ -1723,6 +1723,7 @@
     const CREDIT_STORAGE_KEY = "cross_credits_v1";
     const ENGINE_MODE_STORAGE_KEY = "cross_use_live_api_v1";
     const API_ENDPOINT_STORAGE_KEY = "cross_api_endpoint_v1";
+    const API_TIMEOUT_MS = 45000;
 
     const INTRO_TITLES = [
       "何か新しいものを作って、<br />世界を驚かせよう！",
@@ -2088,7 +2089,7 @@
       };
     }
 
-    async function compressDataUrlForApi(dataUrl, maxDim = 768, quality = 0.82) {
+    async function compressDataUrlForApi(dataUrl, maxDim = 640, quality = 0.78) {
       if (!dataUrl || typeof dataUrl !== "string") return null;
       const img = await loadImageElement(dataUrl);
       if (!img || !img.width || !img.height) return dataUrl;
@@ -2116,6 +2117,8 @@
       const endpoint = ((dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint) || DEFAULT_API_ENDPOINT).trim();
       const fallbackGoal = (goalText || "").trim() || "新しい実用アイデアを生み出す";
       if (state.useLiveApi && endpoint) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
         try {
           const [compactSrcA, compactSrcB] = await Promise.all([
             compressDataUrlForApi(imgA?.src),
@@ -2125,6 +2128,7 @@
           const res = await fetch(endpoint, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
             body: JSON.stringify({
               imageA: {
                 name: imgA?.name || "Image A",
@@ -2154,7 +2158,12 @@
             };
           }
         } catch (err) {
-          showToast(`API応答エラーのためローカル生成に切替 (${err.message})`);
+          const message = err && err.name === "AbortError"
+            ? "通信がタイムアウトしました"
+            : (err?.message || "通信エラー");
+          showToast(`API応答エラーのためローカル生成に切替 (${message})`);
+        } finally {
+          clearTimeout(timeoutId);
         }
       }
       return buildIdeaMetadata(imgA, imgB, fallbackGoal);
@@ -2231,14 +2240,18 @@
     window.toggleSplitOrientation = toggleSplitOrientation;
 
     function setSlotImage(slot, imgObj) {
+      if (!imgObj || !imgObj.src) {
+        clearSlotImage(slot);
+        return;
+      }
       dismissIntroTitle();
       if (slot === "A") {
-        state.imageA = imgObj;
-        dom.previewA.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" /><span class="slot-center-label" aria-hidden="true">A</span>`;
+        state.imageA = { name: imgObj.name || "Image A", src: imgObj.src };
+        dom.previewA.innerHTML = `<img src="${escapeHtml(state.imageA.src)}" alt="${escapeHtml(state.imageA.name)}" /><span class="slot-center-label" aria-hidden="true">A</span>`;
         dom.slotCardA.classList.add("has-image");
       } else {
-        state.imageB = imgObj;
-        dom.previewB.innerHTML = `<img src="${imgObj.src}" alt="${escapeHtml(imgObj.name)}" /><span class="slot-center-label" aria-hidden="true">B</span>`;
+        state.imageB = { name: imgObj.name || "Image B", src: imgObj.src };
+        dom.previewB.innerHTML = `<img src="${escapeHtml(state.imageB.src)}" alt="${escapeHtml(state.imageB.name)}" /><span class="slot-center-label" aria-hidden="true">B</span>`;
         dom.slotCardB.classList.add("has-image");
       }
       syncEngineSettingsUI();
@@ -2285,6 +2298,10 @@
 
     function loadImageElement(src) {
       return new Promise((resolve) => {
+        if (!src) {
+          resolve(null);
+          return;
+        }
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.onload = () => resolve(img);
@@ -2348,8 +2365,8 @@
       const isVertical = state.splitOrientation === "vertical";
 
       const [elA, elB] = await Promise.all([
-        loadImageElement(imgA.src),
-        loadImageElement(imgB.src)
+        loadImageElement(imgA?.src),
+        loadImageElement(imgB?.src)
       ]);
 
       ctx.clearRect(0, 0, w, h);
@@ -2532,13 +2549,7 @@
       tempCropCanvas.width = 800;
       tempCropCanvas.height = 800;
       if (idea && idea.imageA && idea.imageB) {
-        const prevA = state.imageA;
-        const prevB = state.imageB;
-        state.imageA = idea.imageA;
-        state.imageB = idea.imageB;
         await renderIdeaArtworkCanvas(tempCropCanvas, idea.imageA, idea.imageB);
-        state.imageA = prevA;
-        state.imageB = prevB;
       } else if (state.imageA && state.imageB) {
         await renderIdeaArtworkCanvas(tempCropCanvas, state.imageA, state.imageB);
       }
@@ -2691,8 +2702,8 @@
       ctx.fillText("CHEMICAL REACTION RECIPE", w - 60, 79);
 
       const [elA, elB, elIdea] = await Promise.all([
-        loadImageElement(idea.imageA.src),
-        loadImageElement(idea.imageB.src),
+        loadImageElement(idea.imageA?.src),
+        loadImageElement(idea.imageB?.src),
         loadImageElement(idea.ideaDataUrl)
       ]);
 
@@ -2702,8 +2713,8 @@
       const rightX = w - 84 - boxSize;
 
       [
-        { img: elA, label: `A: ${idea.imageA.name}`, x: leftX },
-        { img: elB, label: `B: ${idea.imageB.name}`, x: rightX }
+        { img: elA, label: `A: ${idea.imageA?.name || "Image A"}`, x: leftX },
+        { img: elB, label: `B: ${idea.imageB?.name || "Image B"}`, x: rightX }
       ].forEach((item) => {
         ctx.fillStyle = "#f4f5f7";
         ctx.beginPath();
@@ -2898,11 +2909,11 @@
         card.innerHTML = `
           <div class="archive-card-top">
             <div class="archive-pair">
-              <img src="${escapeHtml(item.imageA.src)}" alt="${escapeHtml(item.imageA.name)}" />
-              <span>${escapeHtml(item.imageA.name)}</span>
+              <img src="${escapeHtml(item.imageA?.src || "")}" alt="${escapeHtml(item.imageA?.name || "Image A")}" />
+              <span>${escapeHtml(item.imageA?.name || "Image A")}</span>
               <span>×</span>
-              <img src="${escapeHtml(item.imageB.src)}" alt="${escapeHtml(item.imageB.name)}" />
-              <span>${escapeHtml(item.imageB.name)}</span>
+              <img src="${escapeHtml(item.imageB?.src || "")}" alt="${escapeHtml(item.imageB?.name || "Image B")}" />
+              <span>${escapeHtml(item.imageB?.name || "Image B")}</span>
             </div>
             <span class="archive-date">${escapeHtml(dateStr)}</span>
           </div>
@@ -2915,6 +2926,25 @@
           </div>
         `;
         dom.archiveList.appendChild(card);
+      });
+    }
+
+    function applyReuseIdeaToStudio(ideaSource) {
+      if (!ideaSource) return;
+      const reuseSrc =
+        ideaSource.remoteImageUrl ||
+        (dom.outputResultSpace && dom.outputResultSpace.querySelector("img")
+          ? dom.outputResultSpace.querySelector("img").src
+          : null) ||
+        ideaSource.ideaDataUrl;
+      setSlotImage("A", {
+        name: ideaSource.title || ideaSource.goal || "Generated Idea",
+        src: reuseSrc
+      });
+      clearSlotImage("B");
+      state.nextSlotTarget = "B";
+      requestAnimationFrame(() => {
+        clearSlotImage("B");
       });
     }
 
@@ -3117,21 +3147,7 @@
       dom.openRecipeCardBtn.addEventListener("click", async () => {
         if (!state.currentIdea) return;
 
-        const latestGeneratedSrc =
-          state.currentIdea.remoteImageUrl ||
-          (dom.outputResultSpace && dom.outputResultSpace.querySelector("img")
-            ? dom.outputResultSpace.querySelector("img").src
-            : null) ||
-          state.currentIdea.ideaDataUrl;
-
-        if (latestGeneratedSrc) {
-          setSlotImage("A", {
-            name: state.currentIdea.title || state.currentIdea.goal || "Generated Idea",
-            src: latestGeneratedSrc
-          });
-        }
-        clearSlotImage("B");
-        state.nextSlotTarget = "B";
+        applyReuseIdeaToStudio(state.currentIdea);
 
         isAppShareMode = false;
         if (shareCreatorNameInput) {
@@ -3392,18 +3408,7 @@
 
       dom.recombineIdeaBtn.addEventListener("click", () => {
         if (!state.currentIdea) return;
-        const generatedSrc =
-          state.currentIdea.remoteImageUrl ||
-          (dom.outputResultSpace && dom.outputResultSpace.querySelector("img")
-            ? dom.outputResultSpace.querySelector("img").src
-            : null) ||
-          state.currentIdea.ideaDataUrl;
-        setSlotImage("A", {
-          name: state.currentIdea.title || state.currentIdea.goal || "Generated Idea",
-          src: generatedSrc
-        });
-        clearSlotImage("B");
-        state.nextSlotTarget = "B";
+        applyReuseIdeaToStudio(state.currentIdea);
         window.scrollTo({ top: 0, behavior: "smooth" });
         showToast("生成されたIDEAを IMAGE A にセットしました。IMAGE B を選んで再掛け合わせ！");
       });
@@ -3418,13 +3423,7 @@
 
         if (action === "reuse-idea") {
           switchView("studio");
-          const reuseSrc = target.remoteImageUrl || target.ideaDataUrl;
-          setSlotImage("A", {
-            name: target.title || target.goal || "Generated Idea",
-            src: reuseSrc
-          });
-          clearSlotImage("B");
-          state.nextSlotTarget = "B";
+          applyReuseIdeaToStudio(target);
           window.scrollTo({ top: 0, behavior: "smooth" });
           showToast("ARCHIVEのIDEAを IMAGE A にセットしました");
         } else if (action === "reuse-pair") {
