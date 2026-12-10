@@ -1490,7 +1490,7 @@
         </div>
       </article>
 
-      <section class="panel" aria-labelledby="engineHeading">
+      <section id="engineDebugPanel" class="panel" aria-labelledby="engineHeading" style="display: none;">
         <div class="panel-header">
           <h2 id="engineHeading" class="panel-title">AIエンジン・API連携</h2>
           <span id="detectedLangBadge" class="panel-sub">LANG: JA</span>
@@ -1653,6 +1653,20 @@
     };
 
     let lastGenerationStartedAt = 0;
+
+    function isDebugPanelEnabled() {
+      try {
+        return new URLSearchParams(window.location.search).get("debug") === "1";
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function syncDebugPanelVisibility() {
+      const panel = document.getElementById("engineDebugPanel");
+      if (!panel) return;
+      panel.style.display = isDebugPanelEnabled() ? "" : "none";
+    }
 
     function setRandomIntroTitle() {
       const el = dom.crossStageTitle || document.getElementById("crossStageTitle");
@@ -3145,6 +3159,7 @@
     }
 
     async function initApp() {
+      syncDebugPanelVisibility();
       setRandomIntroTitle();
       loadSavedCredits();
       loadSavedEngineSettings();
