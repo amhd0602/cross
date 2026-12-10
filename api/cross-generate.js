@@ -2,6 +2,54 @@ const ALLOWED_IMAGE_MODELS = new Set([
   "gemini-2.5-flash-image"
 ]);
 
+// 同一インスタンス内での短時間レート制限（サーバーレス環境ではベストエフォート）
+const RATE_LIMIT_WINDOW_MS = 60_000;   // 1分間
+const MAX_REQUESTS_PER_WINDOW = 10;    // 1分あたり最大10回
+const MIN_REQUEST_INTERVAL_MS = 3_000; // 連続リクエストの最低間隔（3秒）
+const rateLimitStore = new Map();
+
+function getClientKey(req) {
+  const forwarded = req.headers["x-forwarded-for"];
+  if (typeof forwarded === "string" && forwarded.trim()) {
+    return forwarded.split(",")[0].trim();
+  }
+  return req.socket?.remoteAddress || "unknown";
+}
+
+function checkRateLimit(clientKey) {
+  const now = Date.now();
+  const entry = rateLimitStore.get(clientKey);
+
+  if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
+    rateLimitStore.set(clientKey, {
+      windowStart: now,
+      lastRequestAt: now,
+      count: 1
+    });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+
+  if (entry.lastRequestAt && now - entry.lastRequestAt < MIN_REQUEST_INTERVAL_MS) {
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((MIN_REQUEST_INTERVAL_MS - (now - entry.lastRequestAt)) / 1000)
+    );
+    return { allowed: false, retryAfterSec };
+  }
+
+  if (entry.count >= MAX_REQUESTS_PER_WINDOW) {
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((RATE_LIMIT_WINDOW_MS - (now - entry.windowStart)) / 1000)
+    );
+    return { allowed: false, retryAfterSec };
+  }
+
+  entry.count += 1;
+  entry.lastRequestAt = now;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
 function parseDataUrl(dataUrl) {
   if (!dataUrl || typeof dataUrl !== "string") return null;
   const match = dataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,(.+)$/i);
@@ -71,6 +119,17 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
+  const clientKey = getClientKey(req);
+  const rateCheck = checkRateLimit(clientKey);
+  if (!rateCheck.allowed) {
+    res.setHeader("Retry-After", String(rateCheck.retryAfterSec));
+    return res.status(429).json({
+      error: `リクエストが集中しています。${rateCheck.retryAfterSec}秒ほど待ってから再度お試しください。`,
+      code: "RATE_LIMIT_EXCEEDED",
+      retryAfterSec: rateCheck.retryAfterSec
+    });
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return res.status(500).json({ error: "GEMINI_API_KEY is not configured on the server" });
@@ -91,6 +150,13 @@ export default async function handler(req, res) {
     const resolvedModel = resolveImageModel(model);
     const parsedA = parseDataUrl(imageA?.src);
     const parsedB = parseDataUrl(imageB?.src);
+
+    if (imageA?.src && !parsedA) {
+      return res.status(400).json({ error: "画像Aの形式またはサイズが不正です。" });
+    }
+    if (imageB?.src && !parsedB) {
+      return res.status(400).json({ error: "画像Bの形式またはサイズが不正です。" });
+    }
 
     const instructionText = buildInstructionPrompt({
       imageA,

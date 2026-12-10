@@ -1624,6 +1624,7 @@
     const ENGINE_MODE_STORAGE_KEY = "cross_use_live_api_v1";
     const API_ENDPOINT_STORAGE_KEY = "cross_api_endpoint_v1";
     const API_TIMEOUT_MS = 45000;
+    const CLIENT_COOLDOWN_MS = 3000;
 
     const INTRO_TITLES = [
       "何か新しいものを作って、<br />世界を驚かせよう！",
@@ -1650,6 +1651,8 @@
       apiEndpoint: DEFAULT_API_ENDPOINT,
       hasDismissedIntroTitle: false
     };
+
+    let lastGenerationStartedAt = 0;
 
     function setRandomIntroTitle() {
       const el = dom.crossStageTitle || document.getElementById("crossStageTitle");
@@ -1876,13 +1879,13 @@
         const saved = localStorage.getItem(CREDIT_STORAGE_KEY);
         if (saved !== null) {
           const parsed = Number.parseInt(saved, 10);
-          if (Number.isFinite(parsed) && parsed > 0) {
+          if (Number.isFinite(parsed) && parsed >= 0) {
             state.credits = parsed;
-          } else {
-            state.credits = 12;
-            localStorage.setItem(CREDIT_STORAGE_KEY, "12");
+            return;
           }
         }
+        state.credits = 12;
+        localStorage.setItem(CREDIT_STORAGE_KEY, "12");
       } catch (_err) {
         state.credits = 12;
       }
@@ -1986,6 +1989,8 @@
     async function requestIdeaSynthesis(imgA, imgB, goalText, promptText) {
       const endpoint = ((dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint) || DEFAULT_API_ENDPOINT).trim();
       const fallbackGoal = (goalText || "").trim() || "新しい実用アイデアを生み出す";
+      const base = buildIdeaMetadata(imgA, imgB, fallbackGoal);
+
       if (state.useLiveApi && endpoint) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -2015,10 +2020,11 @@
           });
           const data = await res.json();
           if (!res.ok) {
-            throw new Error(data?.error || `HTTP ${res.status}`);
+            const err = new Error(data?.error || `HTTP ${res.status}`);
+            err.status = res.status;
+            throw err;
           }
           if (data && (data.title || data.desc || data.imageUrl)) {
-            const base = buildIdeaMetadata(imgA, imgB, fallbackGoal);
             return {
               ...base,
               title: fallbackGoal,
@@ -2027,16 +2033,12 @@
               remoteImageUrl: data.imageUrl || null
             };
           }
-        } catch (err) {
-          const message = err && err.name === "AbortError"
-            ? "通信がタイムアウトしました"
-            : (err?.message || "通信エラー");
-          showToast(`API応答エラーのためローカル生成に切替 (${message})`);
+          throw new Error("生成結果が空でした");
         } finally {
           clearTimeout(timeoutId);
         }
       }
-      return buildIdeaMetadata(imgA, imgB, fallbackGoal);
+      return base;
     }
 
     function syncSplitLayoutUI(showMessage = false) {
@@ -2534,6 +2536,13 @@
       }
       dismissIntroTitle();
 
+      const nowMs = Date.now();
+      if (nowMs - lastGenerationStartedAt < CLIENT_COOLDOWN_MS) {
+        const waitSec = Math.max(1, Math.ceil((CLIENT_COOLDOWN_MS - (nowMs - lastGenerationStartedAt)) / 1000));
+        showToast(`連続実行を制限中です。${waitSec}秒後に再度お試しください`);
+        return;
+      }
+
       const goalEl = dom.goalInput || document.getElementById("goalInput");
       const rawGoal = goalEl ? goalEl.value : "";
 
@@ -2549,43 +2558,53 @@
         return;
       }
       if (state.credits <= 0) {
-        state.credits = 12;
-        updateCreditUI();
-        showToast("クレジットを 12 に補充しました");
+        showToast("クレジットが不足しています（上部ボタンから補充できます）");
+        return;
       }
 
+      lastGenerationStartedAt = nowMs;
       dom.runCrossBtn.disabled = true;
       state.credits -= 1;
       updateCreditUI();
 
-      await playCollisionAnimation(state.imageA, state.imageB);
+      try {
+        await playCollisionAnimation(state.imageA, state.imageB);
 
-      const now = Date.now();
-      const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
-      const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
-      await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
-      const ideaDataUrl = dom.ideaCanvas.toDataURL("image/png");
+        const now = Date.now();
+        const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
+        const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
+        await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
+        const ideaDataUrl = dom.ideaCanvas.toDataURL("image/png");
 
-      const record = {
-        id: `idea_${now}_${Math.random().toString(36).slice(2, 7)}`,
-        createdAt: now,
-        imageA: { ...state.imageA },
-        imageB: { ...state.imageB },
-        goal: rawGoal.trim(),
-        outputOrientation: state.outputOrientation,
-        title: meta.title,
-        desc: meta.desc,
-        novelty: meta.novelty,
-        ideaDataUrl,
-        remoteImageUrl: meta.remoteImageUrl || null
-      };
+        const record = {
+          id: `idea_${now}_${Math.random().toString(36).slice(2, 7)}`,
+          createdAt: now,
+          imageA: { ...state.imageA },
+          imageB: { ...state.imageB },
+          goal: rawGoal.trim(),
+          outputOrientation: state.outputOrientation,
+          title: meta.title,
+          desc: meta.desc,
+          novelty: meta.novelty,
+          ideaDataUrl,
+          remoteImageUrl: meta.remoteImageUrl || null
+        };
 
-      await saveIdeaToDB(record);
-      await loadArchivesFromDB();
-      renderArchiveList();
-      displayIdea(record);
-
-      dom.runCrossBtn.disabled = false;
+        await saveIdeaToDB(record);
+        await loadArchivesFromDB();
+        renderArchiveList();
+        displayIdea(record);
+      } catch (err) {
+        dom.reactionStage.classList.remove("is-active");
+        state.credits += 1;
+        updateCreditUI();
+        const msg = err && err.name === "AbortError"
+          ? "通信がタイムアウトしました（クレジットを返却しました）"
+          : `${err?.message || "生成に失敗しました"}（クレジットを返却しました）`;
+        showToast(msg);
+      } finally {
+        dom.runCrossBtn.disabled = false;
+      }
     }
 
     function downloadDataUrl(dataUrl, filename) {
@@ -3142,9 +3161,3 @@
   </script>
 </body>
 </html>
-```[cite: 7]
-
-<ElicitationsGroup message="次の調整が必要であれば選択してください:">
-  <Elicitation label="共有ボタンも削除" query="アイデアを共有ボタンと共有モーダルも削除してください。"/>
-  <Elicitation label="保存画像仕様を確認" query="アイデアを保存したときに生成される画像の構成を教えてください。"/>
-</ElicitationsGroup>
