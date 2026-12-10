@@ -1719,7 +1719,10 @@
 
   <script>
     const DEFAULT_DEST_URL = "https://cross.example.com";
+    const DEFAULT_API_ENDPOINT = "/api/cross-generate";
     const CREDIT_STORAGE_KEY = "cross_credits_v1";
+    const ENGINE_MODE_STORAGE_KEY = "cross_use_live_api_v1";
+    const API_ENDPOINT_STORAGE_KEY = "cross_api_endpoint_v1";
 
     const INTRO_TITLES = [
       "何か新しいものを作って、<br />世界を驚かせよう！",
@@ -1744,7 +1747,7 @@
       recipeDestUrl: DEFAULT_DEST_URL,
       creatorName: "",
       useLiveApi: false,
-      apiEndpoint: "",
+      apiEndpoint: DEFAULT_API_ENDPOINT,
       hasDismissedIntroTitle: false
     };
 
@@ -2014,6 +2017,33 @@
       }
     }
 
+    function loadSavedEngineSettings() {
+      try {
+        const savedMode = localStorage.getItem(ENGINE_MODE_STORAGE_KEY);
+        if (savedMode !== null) {
+          state.useLiveApi = savedMode === "true";
+        }
+        const savedEndpoint = localStorage.getItem(API_ENDPOINT_STORAGE_KEY);
+        if (savedEndpoint !== null && savedEndpoint.trim() !== "") {
+          state.apiEndpoint = savedEndpoint.trim();
+        }
+      } catch (_err) {
+        // ignore
+      }
+      if (dom.apiEndpointInput) {
+        dom.apiEndpointInput.value = state.apiEndpoint || DEFAULT_API_ENDPOINT;
+      }
+    }
+
+    function saveEngineSettings() {
+      try {
+        localStorage.setItem(ENGINE_MODE_STORAGE_KEY, String(state.useLiveApi));
+        localStorage.setItem(API_ENDPOINT_STORAGE_KEY, state.apiEndpoint || DEFAULT_API_ENDPOINT);
+      } catch (_err) {
+        // ignore
+      }
+    }
+
     function syncEngineSettingsUI() {
       const lang = detectInputLanguage(dom.goalInput ? dom.goalInput.value : "");
       if (dom.detectedLangBadge) {
@@ -2083,7 +2113,7 @@
     }
 
     async function requestIdeaSynthesis(imgA, imgB, goalText, promptText) {
-      const endpoint = (dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint || "").trim();
+      const endpoint = ((dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint) || DEFAULT_API_ENDPOINT).trim();
       const fallbackGoal = (goalText || "").trim() || "新しい実用アイデアを生み出す";
       if (state.useLiveApi && endpoint) {
         try {
@@ -2966,8 +2996,18 @@
       if (dom.toggleEngineModeBtn) {
         dom.toggleEngineModeBtn.addEventListener("click", () => {
           state.useLiveApi = !state.useLiveApi;
+          saveEngineSettings();
           syncEngineSettingsUI();
           showToast(state.useLiveApi ? "SERVERLESS API モードに切替" : "LOCAL MOCK (0円) モードに切替");
+        });
+      }
+
+      if (dom.apiEndpointInput) {
+        dom.apiEndpointInput.addEventListener("change", (e) => {
+          state.apiEndpoint = e.target.value.trim() || DEFAULT_API_ENDPOINT;
+          dom.apiEndpointInput.value = state.apiEndpoint;
+          saveEngineSettings();
+          showToast("APIエンドポイントを保存しました");
         });
       }
 
@@ -3353,6 +3393,7 @@
     async function initApp() {
       setRandomIntroTitle();
       loadSavedCredits();
+      loadSavedEngineSettings();
       syncSplitLayoutUI(false);
       syncOutputOrientationUI(false);
       syncRecipeDestUrl(DEFAULT_DEST_URL, false);
