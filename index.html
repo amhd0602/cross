@@ -917,32 +917,6 @@
       border-color: var(--accent-black);
     }
 
-    .recipe-preview-drawer {
-      display: none;
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px dashed var(--border-strong);
-    }
-
-    .recipe-preview-drawer.is-open {
-      display: block;
-    }
-
-    .recipe-url-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-    }
-
-    .recipe-url-label {
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      white-space: nowrap;
-    }
-
     .recipe-url-input {
       flex: 1;
       min-width: 0;
@@ -997,46 +971,6 @@
       color: var(--text-secondary);
       white-space: pre-wrap;
       word-break: break-word;
-    }
-
-    .recipe-canvas-frame {
-      background: var(--bg-subtle);
-      border: 1px solid var(--border-light);
-      border-radius: 14px;
-      padding: 12px;
-      display: flex;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-
-    .recipe-canvas-frame canvas {
-      max-width: 100%;
-      height: auto;
-      border-radius: 10px;
-      box-shadow: 0 8px 24px rgba(17, 18, 20, 0.12);
-      display: block;
-    }
-
-    .recipe-link-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: #f4f5f7;
-      border: 1px solid var(--border-light);
-      font-size: 12px;
-      flex-wrap: wrap;
-    }
-
-    .recipe-footer-link {
-      color: var(--text-primary);
-      font-weight: 600;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-      word-break: break-all;
     }
 
     .archive-list {
@@ -1554,40 +1488,6 @@
             <span>アイデアを保存</span>
           </button>
         </div>
-
-        <div class="recipe-preview-drawer" id="recipePreviewDrawer">
-          <div class="recipe-url-bar">
-            <label for="recipeDestUrlInput" class="recipe-url-label">遷移先URL:</label>
-            <input
-              type="url"
-              id="recipeDestUrlInput"
-              class="recipe-url-input"
-              value="https://cross.example.com"
-              placeholder="https://your-cross-site.example.com"
-            />
-          </div>
-          <div class="recipe-canvas-frame">
-            <canvas id="recipeCanvas" width="800" height="1000"></canvas>
-          </div>
-          <div class="recipe-link-bar">
-            <span>フッターリンク:</span>
-            <a
-              id="recipeFooterLink"
-              class="recipe-footer-link"
-              href="https://cross.example.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >https://cross.example.com</a>
-          </div>
-          <div class="idea-actions">
-            <button type="button" id="saveRecipeFromPreviewBtn" class="btn-primary-sm">
-              <span>このレシピカードをPNGダウンロード</span>
-            </button>
-            <button type="button" id="copySummaryBtn" class="btn-secondary-sm">
-              <span>シェア用テキストをコピー</span>
-            </button>
-          </div>
-        </div>
       </article>
 
       <section class="panel" aria-labelledby="engineHeading">
@@ -1745,7 +1645,6 @@
       nextSlotTarget: "A",
       splitOrientation: "horizontal",
       outputOrientation: "portrait",
-      recipeDestUrl: DEFAULT_DEST_URL,
       creatorName: "",
       useLiveApi: false,
       apiEndpoint: DEFAULT_API_ENDPOINT,
@@ -1795,28 +1694,6 @@
         "TASK: Do not merely merge two images; invent a novel, practical yet imaginative concept/object/experience that fulfills GOAL and render a cohesive hybrid visual artwork.",
         "STRICT NO-TEXT RULE: Pure visual artwork only. No text, no letters, no words, no numbers, no signs, no speech bubbles, no UI labels, and no watermarks."
       ].join("\n");
-    }
-
-    function normalizeDestUrl(raw) {
-      const trimmed = (raw || "").trim();
-      if (!trimmed) return DEFAULT_DEST_URL;
-      if (/^https?:\/\//i.test(trimmed)) return trimmed;
-      return `https://${trimmed}`;
-    }
-
-    function syncRecipeDestUrl(rawValue, showMessage = false) {
-      const normalized = normalizeDestUrl(rawValue);
-      state.recipeDestUrl = normalized;
-      if (dom.recipeDestUrlInput && dom.recipeDestUrlInput.value !== rawValue) {
-        dom.recipeDestUrlInput.value = normalized;
-      }
-      if (dom.recipeFooterLink) {
-        dom.recipeFooterLink.href = normalized;
-        dom.recipeFooterLink.textContent = normalized;
-      }
-      if (showMessage) {
-        showToast("遷移先URLを更新しました");
-      }
     }
 
     const DB_NAME = "cross_prototype_db";
@@ -1932,13 +1809,6 @@
       openRecipeCardBtn: document.getElementById("openRecipeCardBtn"),
       recombineIdeaBtn: document.getElementById("recombineIdeaBtn"),
       quickDownloadBtn: document.getElementById("quickDownloadBtn"),
-
-      recipePreviewDrawer: document.getElementById("recipePreviewDrawer"),
-      recipeDestUrlInput: document.getElementById("recipeDestUrlInput"),
-      recipeFooterLink: document.getElementById("recipeFooterLink"),
-      recipeCanvas: document.getElementById("recipeCanvas"),
-      copySummaryBtn: document.getElementById("copySummaryBtn"),
-      saveRecipeFromPreviewBtn: document.getElementById("saveRecipeFromPreviewBtn"),
 
       detectedLangBadge: document.getElementById("detectedLangBadge"),
       engineModeStatus: document.getElementById("engineModeStatus"),
@@ -2486,7 +2356,6 @@
     function playCollisionAnimation(imgA, imgB) {
       return new Promise((resolve) => {
         dom.ideaResultCard.classList.remove("is-visible");
-        dom.recipePreviewDrawer.classList.remove("is-open");
         dom.reactionStage.classList.add("is-active");
         dom.reactionStatusText.textContent = `「${imgA.name}」×「${imgB.name}」化学反応中...`;
 
@@ -2505,35 +2374,6 @@
           resolve();
         }, 980);
       });
-    }
-
-    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 4) {
-      const chars = Array.from(text);
-      let line = "";
-      let currentY = y;
-      let lineCount = 0;
-
-      for (let i = 0; i < chars.length; i++) {
-        const testLine = line + chars[i];
-        if (ctx.measureText(testLine).width > maxWidth && line !== "") {
-          ctx.fillText(line, x, currentY);
-          line = chars[i];
-          currentY += lineHeight;
-          lineCount++;
-          if (lineCount >= maxLines - 1) {
-            break;
-          }
-        } else {
-          line = testLine;
-        }
-      }
-      if (line && lineCount < maxLines) {
-        const remaining = chars.slice(line.length).length > 0 && lineCount === maxLines - 1
-          ? `${line.slice(0, Math.max(0, line.length - 1))}…`
-          : line;
-        ctx.fillText(remaining, x, currentY);
-      }
-      return currentY + lineHeight;
     }
 
     async function captureShareScreenshotDataUrl(idea, creatorBylineText = null) {
@@ -2660,129 +2500,6 @@
       return new File([u8arr], filename, { type: mime });
     }
 
-    async function renderRecipeCardCanvas(idea) {
-      const canvas = dom.recipeCanvas;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-
-      ctx.fillStyle = "#f4f5f7";
-      ctx.fillRect(0, 0, w, h);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.roundRect(28, 28, w - 56, h - 56, 28);
-      ctx.fill();
-
-      ctx.strokeStyle = "#e2e4e8";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(28, 28, w - 56, h - 56, 28);
-      ctx.stroke();
-
-      ctx.fillStyle = "#111214";
-      ctx.beginPath();
-      ctx.roundRect(60, 60, 36, 36, 10);
-      ctx.fill();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "300 22px sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("×", 78, 79);
-
-      ctx.fillStyle = "#141517";
-      ctx.font = "600 22px sans-serif";
-      ctx.textAlign = "left";
-      ctx.fillText("cross", 108, 79);
-
-      ctx.fillStyle = "#5a5e66";
-      ctx.font = "600 13px sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText("CHEMICAL REACTION RECIPE", w - 60, 79);
-
-      const [elA, elB, elIdea] = await Promise.all([
-        loadImageElement(idea.imageA?.src),
-        loadImageElement(idea.imageB?.src),
-        loadImageElement(idea.ideaDataUrl)
-      ]);
-
-      const boxSize = 230;
-      const boxY = 122;
-      const leftX = 84;
-      const rightX = w - 84 - boxSize;
-
-      [
-        { img: elA, label: `A: ${idea.imageA?.name || "Image A"}`, x: leftX },
-        { img: elB, label: `B: ${idea.imageB?.name || "Image B"}`, x: rightX }
-      ].forEach((item) => {
-        ctx.fillStyle = "#f4f5f7";
-        ctx.beginPath();
-        ctx.roundRect(item.x, boxY, boxSize, boxSize, 18);
-        ctx.fill();
-
-        if (item.img) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.roundRect(item.x + 10, boxY + 10, boxSize - 20, boxSize - 44, 12);
-          ctx.clip();
-          drawCoverImage(ctx, item.img, item.x + 10, boxY + 10, boxSize - 20, boxSize - 44);
-          ctx.restore();
-        }
-
-        ctx.fillStyle = "#141517";
-        ctx.font = "600 13px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(item.label.slice(0, 18), item.x + boxSize / 2, boxY + boxSize - 12);
-      });
-
-      ctx.fillStyle = "#141517";
-      ctx.font = "300 34px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText("×", w / 2, boxY + boxSize / 2);
-
-      ctx.fillStyle = "#5a5e66";
-      ctx.font = "600 13px sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(idea.goal || "新しいアイデアの創出", w / 2, 392);
-
-      if (elIdea) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(84, 424, w - 168, 228, 16);
-        ctx.clip();
-        drawCoverImage(ctx, elIdea, 84, 424, w - 168, 228);
-        ctx.restore();
-      }
-
-      ctx.fillStyle = "#141517";
-      ctx.font = "700 22px sans-serif";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      const afterTitleY = drawWrappedText(ctx, idea.title, 64, 668, w - 128, 30, 2);
-
-      ctx.fillStyle = "#5a5e66";
-      ctx.font = "400 15px sans-serif";
-      drawWrappedText(ctx, idea.desc, 64, afterTitleY + 6, w - 128, 24, 3);
-
-      const footerY = h - 108;
-      ctx.fillStyle = "#111214";
-      ctx.beginPath();
-      ctx.roundRect(28, footerY, w - 56, 80, 20);
-      ctx.fill();
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "500 14px sans-serif";
-      ctx.textAlign = "left";
-      ctx.textBaseline = "middle";
-      ctx.fillText("Just cross them", 56, footerY + 40);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "600 16px sans-serif";
-      ctx.textAlign = "right";
-      ctx.fillText("× cross", w - 56, footerY + 40);
-    }
-
     function displayIdea(idea) {
       state.currentIdea = idea;
 
@@ -2808,7 +2525,6 @@
       if (dom.ideaDesc) dom.ideaDesc.textContent = idea.desc;
       if (dom.ideaNovelty) dom.ideaNovelty.textContent = idea.novelty;
       dom.ideaResultCard.classList.add("is-visible");
-      dom.recipePreviewDrawer.classList.remove("is-open");
       dom.ideaResultCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
@@ -3108,7 +2824,7 @@
       }
 
       function buildShareMessage(idea) {
-        const destUrl = state.recipeDestUrl || DEFAULT_DEST_URL;
+        const destUrl = DEFAULT_DEST_URL;
         if (isAppShareMode || !idea) {
           return ["cross - Future Creating App", destUrl].join("\n");
         }
@@ -3132,11 +2848,10 @@
       if (headerShareBtn) {
         headerShareBtn.addEventListener("click", () => {
           isAppShareMode = true;
-          const destUrl = state.recipeDestUrl || DEFAULT_DEST_URL;
           if (shareModalThumb) shareModalThumb.src = getBrandIconDataUrl();
           if (shareModalIdeaTitle) shareModalIdeaTitle.textContent = "cross - Future Creating App";
           if (shareModalPairText) {
-            shareModalPairText.textContent = destUrl;
+            shareModalPairText.textContent = DEFAULT_DEST_URL;
             shareModalPairText.style.display = "";
           }
           if (shareTextBox) shareTextBox.value = buildShareMessage(null);
@@ -3155,8 +2870,6 @@
         }
         const shotUrl = await captureShareScreenshotDataUrl(state.currentIdea, formatCreatorByline(state.creatorName));
         state.currentIdea.screenshotDataUrl = shotUrl;
-        await renderRecipeCardCanvas(state.currentIdea);
-        dom.recipePreviewDrawer.classList.add("is-open");
         if (shareModalThumb) shareModalThumb.src = shotUrl || state.currentIdea.ideaDataUrl || "";
         if (shareModalIdeaTitle) shareModalIdeaTitle.textContent = state.currentIdea.title || "生成されたアイデア";
         if (shareModalPairText) { shareModalPairText.textContent = ""; shareModalPairText.style.display = "none"; }
@@ -3279,7 +2992,7 @@
                 await navigator.share({
                   title: "cross - Future Creating App",
                   text: msg,
-                  url: state.recipeDestUrl || DEFAULT_DEST_URL
+                  url: DEFAULT_DEST_URL
                 });
                 showToast("共有シートを開きました");
                 return;
@@ -3291,7 +3004,7 @@
               await navigator.clipboard.writeText(msg);
               showToast("アプリURLをコピーしました");
             } catch (_err) {
-              showToast(state.recipeDestUrl || DEFAULT_DEST_URL);
+              showToast(DEFAULT_DEST_URL);
             }
             return;
           }
@@ -3313,7 +3026,7 @@
               await navigator.share({
                 title: `cross: ${state.currentIdea.title}`,
                 text: msg,
-                url: state.recipeDestUrl
+                url: DEFAULT_DEST_URL
               });
               showToast("共有シートを開きました");
               return;
@@ -3330,23 +3043,6 @@
           }
         });
       }
-
-      if (dom.recipeDestUrlInput) {
-        dom.recipeDestUrlInput.addEventListener("change", (e) => {
-          syncRecipeDestUrl(e.target.value, true);
-        });
-        dom.recipeDestUrlInput.addEventListener("blur", (e) => {
-          syncRecipeDestUrl(e.target.value, false);
-        });
-      }
-
-      dom.saveRecipeFromPreviewBtn.addEventListener("click", async () => {
-        if (!state.currentIdea) return;
-        await renderRecipeCardCanvas(state.currentIdea);
-        const dataUrl = dom.recipeCanvas.toDataURL("image/png");
-        downloadDataUrl(dataUrl, `cross-recipe-${Date.now()}.png`);
-        showToast("化学反応レシピカード（PNG）を保存しました");
-      });
 
       async function executeSaveIdeaImage(rawName) {
         if (!state.currentIdea) return;
@@ -3394,18 +3090,6 @@
         });
       }
 
-      dom.copySummaryBtn.addEventListener("click", async () => {
-        if (!state.currentIdea) return;
-        const idea = state.currentIdea;
-        const text = buildShareMessage(idea);
-        try {
-          await navigator.clipboard.writeText(text);
-          showToast("シェア用テキストをコピーしました");
-        } catch (_err) {
-          showToast("コピーに失敗しました");
-        }
-      });
-
       dom.recombineIdeaBtn.addEventListener("click", () => {
         if (!state.currentIdea) return;
         applyReuseIdeaToStudio(state.currentIdea);
@@ -3447,7 +3131,6 @@
       loadSavedEngineSettings();
       syncSplitLayoutUI(false);
       syncOutputOrientationUI(false);
-      syncRecipeDestUrl(DEFAULT_DEST_URL, false);
       updateCreditUI();
       syncEngineSettingsUI();
       bindEvents();
@@ -3459,3 +3142,9 @@
   </script>
 </body>
 </html>
+```[cite: 7]
+
+<ElicitationsGroup message="次の調整が必要であれば選択してください:">
+  <Elicitation label="共有ボタンも削除" query="アイデアを共有ボタンと共有モーダルも削除してください。"/>
+  <Elicitation label="保存画像仕様を確認" query="アイデアを保存したときに生成される画像の構成を教えてください。"/>
+</ElicitationsGroup>
