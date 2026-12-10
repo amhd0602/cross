@@ -3392,10 +3392,17 @@
 
       dom.recombineIdeaBtn.addEventListener("click", () => {
         if (!state.currentIdea) return;
+        const generatedSrc =
+          state.currentIdea.remoteImageUrl ||
+          (dom.outputResultSpace && dom.outputResultSpace.querySelector("img")
+            ? dom.outputResultSpace.querySelector("img").src
+            : null) ||
+          state.currentIdea.ideaDataUrl;
         setSlotImage("A", {
-          name: state.currentIdea.title,
-          src: state.currentIdea.ideaDataUrl
+          name: state.currentIdea.title || state.currentIdea.goal || "Generated Idea",
+          src: generatedSrc
         });
+        clearSlotImage("B");
         state.nextSlotTarget = "B";
         window.scrollTo({ top: 0, behavior: "smooth" });
         showToast("生成されたIDEAを IMAGE A にセットしました。IMAGE B を選んで再掛け合わせ！");
@@ -3411,7 +3418,12 @@
 
         if (action === "reuse-idea") {
           switchView("studio");
-          setSlotImage("A", { name: target.title, src: target.ideaDataUrl });
+          const reuseSrc = target.remoteImageUrl || target.ideaDataUrl;
+          setSlotImage("A", {
+            name: target.title || target.goal || "Generated Idea",
+            src: reuseSrc
+          });
+          clearSlotImage("B");
           state.nextSlotTarget = "B";
           window.scrollTo({ top: 0, behavior: "smooth" });
           showToast("ARCHIVEのIDEAを IMAGE A にセットしました");
