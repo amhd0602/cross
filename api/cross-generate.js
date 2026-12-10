@@ -1,19 +1,37 @@
+const ALLOWED_IMAGE_MODELS = new Set([
+  "gemini-2.5-flash-image"
+]);
+
 function parseDataUrl(dataUrl) {
   if (!dataUrl || typeof dataUrl !== "string") return null;
-  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  const match = dataUrl.match(/^data:(image\/(?:png|jpeg|jpg|webp|gif));base64,(.+)$/i);
   if (!match) return null;
+  const normalizedMime = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
+  const base64Data = match[2].trim();
+  if (!base64Data || base64Data.length > 8_000_000) return null;
   return {
-    mimeType: match[1],
-    data: match[2]
+    mimeType: normalizedMime,
+    data: base64Data
   };
+}
+
+function resolveImageModel(requestedModel) {
+  const envModel = (process.env.GEMINI_IMAGE_MODEL || "").trim();
+  if (envModel && ALLOWED_IMAGE_MODELS.has(envModel)) {
+    return envModel;
+  }
+  if (typeof requestedModel === "string" && ALLOWED_IMAGE_MODELS.has(requestedModel.trim())) {
+    return requestedModel.trim();
+  }
+  return "gemini-2.5-flash-image";
 }
 
 function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, customPrompt, hasImgA, hasImgB }) {
   const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
-  const cleanGoal = (goal || "").trim() || "新しい実用アイデアを生み出す";
+  const cleanGoal = String(goal || "").trim().slice(0, 120) || "新しい実用アイデアを生み出す";
 
   const basePrompt = (customPrompt && typeof customPrompt === "string" && customPrompt.trim())
-    ? customPrompt.trim()
+    ? customPrompt.trim().slice(0, 2000)
     : [
         "あなたは「cross（Human Intelligence × Artificial Intelligence）」のためのアイデア可視化エンジンです。",
         `GOAL（問い・目的）：${cleanGoal}`,
@@ -23,10 +41,10 @@ function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, custo
 
   const attachmentNotes = [];
   if (hasImgA) {
-    attachmentNotes.push(`添付画像1枚目：画像A（${imageA?.name || "Image A"}）`);
+    attachmentNotes.push(`添付画像1枚目：画像A（${String(imageA?.name || "Image A").slice(0, 60)}）`);
   }
   if (hasImgB) {
-    attachmentNotes.push(`添付画像2枚目：画像B（${imageB?.name || "Image B"}）`);
+    attachmentNotes.push(`添付画像2枚目：画像B（${String(imageB?.name || "Image B").slice(0, 60)}）`);
   }
 
   const strictRules = [
@@ -66,10 +84,11 @@ export default async function handler(req, res) {
       goal = "",
       outputOrientation = "portrait",
       prompt = "",
-      model = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image"
+      model = ""
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
+    const resolvedModel = resolveImageModel(model);
     const parsedA = parseDataUrl(imageA?.src);
     const parsedB = parseDataUrl(imageB?.src);
 
@@ -91,7 +110,7 @@ export default async function handler(req, res) {
       parts.push({ inlineData: parsedB });
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(resolvedModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
     const geminiRes = await fetch(endpoint, {
       method: "POST",
@@ -147,8 +166,9 @@ export default async function handler(req, res) {
       });
     }
 
+    const cleanGoal = String(goal || "").trim() || "実用アイデア可視化";
     return res.status(200).json({
-      title: (goal || "").trim() || "実用アイデア可視化",
+      title: cleanGoal,
       desc: modelText || `「${imageA?.name || "A"}」×「${imageB?.name || "B"}」から導いた実用アイデアの可視化結果です。`,
       novelty: `掛け合わせ：${imageA?.name || "A"} × ${imageB?.name || "B"}（${aspectRatio}）`,
       imageUrl: generatedImageUrl
