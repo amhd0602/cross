@@ -2244,6 +2244,29 @@
       syncEngineSettingsUI();
     }
 
+    function clearSlotImage(slot) {
+      if (slot === "A") {
+        state.imageA = null;
+        if (dom.fileInputA) dom.fileInputA.value = "";
+        if (dom.previewA) {
+          dom.previewA.innerHTML = `<span class="slot-center-label" aria-hidden="true">A</span>`;
+        }
+        if (dom.slotCardA) {
+          dom.slotCardA.classList.remove("has-image");
+        }
+      } else {
+        state.imageB = null;
+        if (dom.fileInputB) dom.fileInputB.value = "";
+        if (dom.previewB) {
+          dom.previewB.innerHTML = `<span class="slot-center-label" aria-hidden="true">B</span>`;
+        }
+        if (dom.slotCardB) {
+          dom.slotCardB.classList.remove("has-image");
+        }
+      }
+      syncEngineSettingsUI();
+    }
+
     function handleFileUpload(slot, file) {
       if (!file || !file.type.startsWith("image/")) {
         showToast("画像ファイルを選択してください");
@@ -3093,6 +3116,23 @@
 
       dom.openRecipeCardBtn.addEventListener("click", async () => {
         if (!state.currentIdea) return;
+
+        const latestGeneratedSrc =
+          state.currentIdea.remoteImageUrl ||
+          (dom.outputResultSpace && dom.outputResultSpace.querySelector("img")
+            ? dom.outputResultSpace.querySelector("img").src
+            : null) ||
+          state.currentIdea.ideaDataUrl;
+
+        if (latestGeneratedSrc) {
+          setSlotImage("A", {
+            name: state.currentIdea.title || state.currentIdea.goal || "Generated Idea",
+            src: latestGeneratedSrc
+          });
+        }
+        clearSlotImage("B");
+        state.nextSlotTarget = "B";
+
         isAppShareMode = false;
         if (shareCreatorNameInput) {
           state.creatorName = shareCreatorNameInput.value;
