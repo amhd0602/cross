@@ -4,6 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>cross - Future Creating App</title>
+
+  <!-- PWA / App Meta -->
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="theme-color" content="#000000" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <meta name="description" content="Future Creating App" />
+
+  <!-- OGP / Social Share -->
+  <meta property="og:title" content="cross" />
+  <meta property="og:description" content="Future Creating App" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cross-ten-swart.vercel.app/" />
+  <meta property="og:image" content="https://cross-ten-swart.vercel.app/ogp.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="cross" />
+  <meta name="twitter:description" content="Future Creating App" />
+  <meta name="twitter:image" content="https://cross-ten-swart.vercel.app/ogp.png" />
   <style>
     :root {
       --bg-page: #f5f6f7;
@@ -1647,7 +1664,7 @@
       splitOrientation: "horizontal",
       outputOrientation: "portrait",
       creatorName: "",
-      useLiveApi: false,
+      useLiveApi: true,
       apiEndpoint: DEFAULT_API_ENDPOINT,
       hasDismissedIntroTitle: false
     };
