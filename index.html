@@ -88,11 +88,13 @@
     .brand-mark-box {
       width: 42px;
       height: 42px;
+      padding: 0;
       border-radius: 12px;
       background: #0b0c0e;
       color: var(--accent-white);
-      display: grid;
-      place-items: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       line-height: 1;
       user-select: none;
       flex-shrink: 0;
@@ -104,9 +106,10 @@
     }
 
     .brand-mark-box svg {
-      width: 34px;
-      height: 34px;
+      width: 26px;
+      height: 26px;
       display: block;
+      margin: auto;
     }
 
     .brand-mark-box:hover {
