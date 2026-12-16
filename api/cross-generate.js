@@ -130,30 +130,37 @@ function sanitizeLabel(value, fallback, maxLen = 60) {
   return cleaned || fallback;
 }
 
-function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB, confirmedElementA, confirmedElementB }) {
-  const cleanGoal = sanitizeLabel(goal, "10年後の未来", 120);
-  const labelA = sanitizeLabel(confirmedElementA || imageA?.name, "画像A", 60);
-  const labelB = sanitizeLabel(confirmedElementB || imageB?.name, "画像B", 60);
+function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB }) {
+  const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
+  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
+  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
 
   return [
-    "あなたはシーン設計ディレクターです。指定された2つの要素とテーマをもとに、具体的な実景シーンを1つ設計してください。",
-    `テーマ：${cleanGoal}`,
-    hasImgA ? `要素A：${labelA}` : "",
-    hasImgB ? `要素B：${labelB}` : "",
-    "厳守ルール：",
-    "1. 要素Aと要素Bの実物・建築・乗り物・場所の文脈をそのまま活かし、両方が同じ空間や体験の中に自然に登場する具体的な情景にしてください。",
-    "2. ガラスの筒・シリンダー・カプセル・試験管・水槽・ショーケース・浮遊ホログラム・抽象的な発光オブジェは絶対に使わないでください。",
-    "3. 人物・建築・鉄道・街路・光・空気感など、写真やシネマティックなイラストとして成立する具体的な空間描写にしてください。",
-    "4. 画像内に文字・看板・ロゴ・数字は描かないでください。",
-    "JSONのみで出力：",
-    '{"ideaDescription":"日本語で1〜2文のアイデア説明","imagePrompt":"要素Aと要素Bが共存する具体的なシーン描写（筒やカプセル禁止・文字なし）"}'
+    "あなたは「cross（Human Intelligence × Artificial Intelligence）」のアイデア設計ディレクターです。",
+    `GOAL（ユーザーの問い・テーマ）：${cleanGoal}`,
+    hasImgA ? `添付画像1枚目：画像A（${labelA}）` : "",
+    hasImgB ? `添付画像2枚目：画像B（${labelB}）` : "",
+    "",
+    "【あなたの役割】",
+    "1. GOALの言葉の意味と文脈を読み取り、画像Aと画像Bのどちらが『土台・カテゴリ（本来あるべき姿）』で、どちらが『機能・技術・文脈・エッセンスを与える要素』になるかを判断してください。",
+    "2. 絶対に「片方の絵に、もう片方の見た目の部品（翼・噴射炎・タイヤ・窓など）をそのまま貼り付けただけの合体物」にしないでください。",
+    "   - 悪い例：りんご × ロケット で「未来のくだもの」なのに、翼と噴射炎がついて宇宙を飛ぶ『りんご型ロケット』にしてしまう。",
+    "   - 良い例：りんご × ロケット で「未来のくだもの」なら、あくまで『本当に食べられる次世代の果実』というカテゴリを保ったまま、ロケットが持つ文脈（宇宙環境での栽培、高エネルギー栄養、保護カプセルのような外皮や構造、無重力でも瑞々しさを保つ仕組みなど）を果実自身のデザイン・断面・質感へと昇華させる。",
+    "3. 画像Aの雰囲気やモチーフの魅力を活かしつつ、GOALを叶える新しいアイデアを具体的な1枚のビジュアル描写に翻訳してください。",
+    "",
+    "【出力フォーマット（必ずJSONのみ出力）】",
+    "{",
+    '  "ideaDescription": "ユーザーに表示する日本語のアイデア解説（1〜2文、簡潔でわかりやすく）",',
+    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。被写体の構造、質感、色合い、背景、ライティング、イラスト/写真のテイストを具体的に記述し、見た目の部品の単純な合体（翼や炎の付与など）を避けた1枚の完成ビジュアルを描写すること。矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないこと。また、画像内に文字やロゴを一切描かない指示も含めること。"',
+    "}"
   ].filter(Boolean).join("\n");
 }
-function buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation, confirmedElementA, confirmedElementB }) {
+
+function buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }) {
   const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
   const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
-  const labelA = sanitizeLabel(confirmedElementA || imageA?.name, "Image A", 60);
-  const labelB = sanitizeLabel(confirmedElementB || imageB?.name, "Image B", 60);
+  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
+  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
 
   return [
     `GOAL「${cleanGoal}」を叶える新しいアイデアのビジュアル（アスペクト比 ${aspectLabel}）。`,
@@ -211,10 +218,7 @@ export default async function handler(req, res) {
       imageB = null,
       goal = "",
       outputOrientation = "portrait",
-      model = "",
-      step = "",
-      confirmedElementA = "",
-      confirmedElementB = ""
+      model = ""
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
@@ -243,9 +247,7 @@ export default async function handler(req, res) {
         imageB,
         goal,
         hasImgA: Boolean(parsedA),
-        hasImgB: Boolean(parsedB),
-        confirmedElementA,
-        confirmedElementB
+        hasImgB: Boolean(parsedB)
       });
 
       const plannerParts = [{ text: plannerPrompt }];
@@ -271,7 +273,6 @@ export default async function handler(req, res) {
 
       let plannedIdeaDesc = "";
       let plannedImagePrompt = "";
-      let parsedPlan = null;
 
       if (plannerRes.ok) {
         const plannerJson = await plannerRes.json();
@@ -282,7 +283,7 @@ export default async function handler(req, res) {
 
         if (rawText) {
           try {
-            parsedPlan = JSON.parse(rawText);
+            const parsedPlan = JSON.parse(rawText);
             plannedIdeaDesc = sanitizeLabel(parsedPlan?.ideaDescription, "", 240);
             plannedImagePrompt = String(parsedPlan?.imagePrompt || "").trim();
           } catch {
@@ -293,20 +294,8 @@ export default async function handler(req, res) {
         console.warn("Planner API non-ok status:", plannerRes.status);
       }
 
-      if (step === "inspect") {
-        const fallbackA = sanitizeLabel(confirmedElementA || imageA?.name, "画像A", 60);
-        const fallbackB = sanitizeLabel(confirmedElementB || imageB?.name, "画像B", 60);
-        const extractedA = sanitizeLabel(parsedPlan?.elementA || parsedPlan?.observedSubjects, fallbackA, 80);
-        const extractedB = sanitizeLabel(parsedPlan?.elementB, fallbackB, 80);
-        return res.status(200).json({
-          elementA: extractedA,
-          elementB: extractedB,
-          ideaDescription: plannedIdeaDesc || ""
-        });
-      }
-
       const finalImagePrompt = [
-        plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation, confirmedElementA, confirmedElementB }),
+        plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }),
         "",
         `出力アスペクト比：${aspectLabel}`,
         "重要ルール：矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないでください。また、画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・吹き出し・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
@@ -370,8 +359,8 @@ export default async function handler(req, res) {
       }
 
       const cleanGoal = sanitizeLabel(goal, "実用アイデア可視化", 120);
-      const nameA = sanitizeLabel(confirmedElementA || imageA?.name, "A", 60);
-      const nameB = sanitizeLabel(confirmedElementB || imageB?.name, "B", 60);
+      const nameA = sanitizeLabel(imageA?.name, "A", 60);
+      const nameB = sanitizeLabel(imageB?.name, "B", 60);
 
       return res.status(200).json({
         title: cleanGoal,
