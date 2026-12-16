@@ -131,24 +131,24 @@ function sanitizeLabel(value, fallback, maxLen = 60) {
 }
 
 function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB, confirmedElementA, confirmedElementB }) {
-  const cleanGoal = sanitizeLabel(goal, "1年後の新商品", 120);
-  const labelA = sanitizeLabel(confirmedElementA || imageA?.name, "Image A", 60);
-  const labelB = sanitizeLabel(confirmedElementB || imageB?.name, "Image B", 60);
+  const cleanGoal = sanitizeLabel(goal, "10年後の未来", 120);
+  const labelA = sanitizeLabel(confirmedElementA || imageA?.name, "画像A", 60);
+  const labelB = sanitizeLabel(confirmedElementB || imageB?.name, "画像B", 60);
 
   return [
-    "添付画像のモチーフを活かし、テーマに沿った具体的なアイデアを1つ考えてください。",
+    "あなたはシーン設計ディレクターです。指定された2つの要素とテーマをもとに、具体的な実景シーンを1つ設計してください。",
     `テーマ：${cleanGoal}`,
-    hasImgA ? `画像A：${labelA}` : "",
-    hasImgB ? `画像B：${labelB}` : "",
-    "条件：",
-    "- 画像A・画像Bに写っている実物や舞台（例：駅、新幹線など）の文脈を必ず活かすこと。",
-    "- テーマが「1年後の新商品」なら身近で実現可能な具体的なアイテムや体験、「10年後の未来」なら10年先の具体的な情景にすること。",
-    "- 意味不明な抽象オブジェや無関係な容器、文字や数字は描かないこと。",
+    hasImgA ? `要素A：${labelA}` : "",
+    hasImgB ? `要素B：${labelB}` : "",
+    "厳守ルール：",
+    "1. 要素Aと要素Bの実物・建築・乗り物・場所の文脈をそのまま活かし、両方が同じ空間や体験の中に自然に登場する具体的な情景にしてください。",
+    "2. ガラスの筒・シリンダー・カプセル・試験管・水槽・ショーケース・浮遊ホログラム・抽象的な発光オブジェは絶対に使わないでください。",
+    "3. 人物・建築・鉄道・街路・光・空気感など、写真やシネマティックなイラストとして成立する具体的な空間描写にしてください。",
+    "4. 画像内に文字・看板・ロゴ・数字は描かないでください。",
     "JSONのみで出力：",
-    '{"ideaDescription":"日本語の短い説明","imagePrompt":"描く対象・場所・雰囲気の具体的な描写（文字なし）"}'
+    '{"ideaDescription":"日本語で1〜2文のアイデア説明","imagePrompt":"要素Aと要素Bが共存する具体的なシーン描写（筒やカプセル禁止・文字なし）"}'
   ].filter(Boolean).join("\n");
 }
-
 function buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation, confirmedElementA, confirmedElementB }) {
   const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
   const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
