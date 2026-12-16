@@ -151,7 +151,7 @@ function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB }) {
     "【出力フォーマット（必ずJSONのみ出力）】",
     "{",
     '  "ideaDescription": "ユーザーに表示する日本語のアイデア解説（1〜2文、簡潔でわかりやすく）",',
-    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。被写体の構造、質感、色合い、背景、ライティング、イラスト/写真のテイストを具体的に記述し、見た目の部品の単純な合体（翼や炎の付与など）を避けた1枚の完成ビジュアルを描写すること。画像内に文字やロゴを一切描かない指示も含めること。"',
+    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。被写体の構造、質感、色合い、背景、ライティング、イラスト/写真のテイストを具体的に記述し、見た目の部品の単純な合体（翼や炎の付与など）を避けた1枚の完成ビジュアルを描写すること。矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないこと。また、画像内に文字やロゴを一切描かない指示も含めること。"',
     "}"
   ].filter(Boolean).join("\n");
 }
@@ -165,6 +165,7 @@ function buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }) {
   return [
     `GOAL「${cleanGoal}」を叶える新しいアイデアのビジュアル（アスペクト比 ${aspectLabel}）。`,
     `モチーフ「${labelA}」と「${labelB}」の単なるパーツ合体やコラージュではなく、GOALが示す本来のカテゴリ・実用性を保ったまま両者の概念を自然に融合させた1枚のクリーンなビジュアルを描いてください。`,
+    "矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないでください。",
     "画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かしを一切描かないでください（NO TEXT / NO LETTERS / NO WATERMARKS）。"
   ].join("\n");
 }
@@ -297,7 +298,7 @@ export default async function handler(req, res) {
         plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }),
         "",
         `出力アスペクト比：${aspectLabel}`,
-        "重要ルール：画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
+        "重要ルール：矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないでください。また、画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・吹き出し・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
       ].join("\n");
 
       // ステップ2: 翻訳されたコンセプト指示をもとに画像生成（片方のパーツ引きずりを防ぐためテキスト指示で描画）
