@@ -130,10 +130,10 @@ function sanitizeLabel(value, fallback, maxLen = 60) {
   return cleaned || fallback;
 }
 
-function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB }) {
+function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB, confirmedElementA, confirmedElementB }) {
   const cleanGoal = sanitizeLabel(goal, "1年後の新商品", 120);
-  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
-  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
+  const labelA = sanitizeLabel(confirmedElementA || imageA?.name, "Image A", 60);
+  const labelB = sanitizeLabel(confirmedElementB || imageB?.name, "Image B", 60);
 
   return [
     "添付画像のモチーフを活かし、テーマに沿った具体的なアイデアを1つ考えてください。",
@@ -240,7 +240,9 @@ export default async function handler(req, res) {
         imageB,
         goal,
         hasImgA: Boolean(parsedA),
-        hasImgB: Boolean(parsedB)
+        hasImgB: Boolean(parsedB),
+        confirmedElementA,
+        confirmedElementB
       });
 
       const plannerParts = [{ text: plannerPrompt }];
@@ -285,6 +287,16 @@ export default async function handler(req, res) {
         }
       } else {
         console.warn("Planner API non-ok status:", plannerRes.status);
+      }
+
+      if (step === "inspect") {
+        const extractedA = sanitizeLabel(parsedPlan?.elementA || parsedPlan?.observedSubjects, labelA || "画像A", 80);
+        const extractedB = sanitizeLabel(parsedPlan?.elementB, labelB || "画像B", 80);
+        return res.status(200).json({
+          elementA: extractedA,
+          elementB: extractedB,
+          ideaDescription: plannedIdeaDesc || ""
+        });
       }
 
       const finalImagePrompt = [

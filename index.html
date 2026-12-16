@@ -1335,6 +1335,69 @@
         font-size: 18px;
       }
     }
+  
+    .element-confirm-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 16px;
+    }
+    .element-confirm-modal-backdrop.is-open {
+      display: flex;
+    }
+    .element-confirm-modal {
+      width: 100%;
+      max-width: 460px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .element-confirm-modal h3 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .element-confirm-modal p {
+      margin: 0;
+      font-size: 0.86rem;
+      color: #475569;
+      line-height: 1.5;
+    }
+    .element-confirm-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .element-confirm-field label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .element-confirm-field input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .element-confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
   </style>
 </head>
 <body>
@@ -1674,6 +1737,34 @@
         </button>
         <button type="button" id="confirmSaveNameBtn" class="btn-primary-sm">
           <span>画像を保存</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  
+  <div id="elementConfirmModalBackdrop" class="element-confirm-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="elementConfirmTitle">
+    <div class="element-confirm-modal">
+      <h3 id="elementConfirmTitle">読み取った要素の確認・訂正</h3>
+      <p>AIが画像から読み取った要素です。誤りやイメージのズレがあれば書き換えてから生成してください。</p>
+      <div class="element-confirm-field">
+        <label for="confirmElementAInput">画像Aの要素</label>
+        <input type="text" id="confirmElementAInput" placeholder="例：札幌駅" />
+      </div>
+      <div class="element-confirm-field">
+        <label for="confirmElementBInput">画像Bの要素</label>
+        <input type="text" id="confirmElementBInput" placeholder="例：北海道新幹線" />
+      </div>
+      <div class="element-confirm-field">
+        <label for="confirmGoalInput">テーマ（GOAL）</label>
+        <input type="text" id="confirmGoalInput" placeholder="例：1年後の新商品" />
+      </div>
+      <div class="element-confirm-actions">
+        <button type="button" id="cancelElementConfirmBtn" class="btn-secondary-sm">
+          <span>キャンセル</span>
+        </button>
+        <button type="button" id="proceedElementConfirmBtn" class="btn-primary-sm">
+          <span>この内容で生成</span>
         </button>
       </div>
     </div>
@@ -2064,7 +2155,97 @@
       return canvas.toDataURL("image/jpeg", quality);
     }
 
-    async function requestIdeaSynthesis(imgA, imgB, goalText, promptText) {
+
+    async function inspectImageElements(imgA, imgB, goalText) {
+      const endpoint = ((dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint) || DEFAULT_API_ENDPOINT).trim();
+      const fallbackGoal = (goalText || "").trim() || "1年後の新商品";
+      const fallbackA = (imgA?.name || "画像A").replace(/\.[^.]+$/, "");
+      const fallbackB = (imgB?.name || "画像B").replace(/\.[^.]+$/, "");
+
+      if (!state.useLiveApi || !endpoint) {
+        return { elementA: fallbackA, elementB: fallbackB, goal: fallbackGoal };
+      }
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+      try {
+        const [compactSrcA, compactSrcB] = await Promise.all([
+          compressDataUrlForApi(imgA?.src),
+          compressDataUrlForApi(imgB?.src)
+        ]);
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            step: "inspect",
+            imageA: compactSrcA ? { name: imgA?.name || "Image A", src: compactSrcA } : null,
+            imageB: compactSrcB ? { name: imgB?.name || "Image B", src: compactSrcB } : null,
+            goal: fallbackGoal
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return { elementA: fallbackA, elementB: fallbackB, goal: fallbackGoal };
+        }
+        return {
+          elementA: (data.elementA || fallbackA).trim(),
+          elementB: (data.elementB || fallbackB).trim(),
+          goal: fallbackGoal
+        };
+      } catch {
+        return { elementA: fallbackA, elementB: fallbackB, goal: fallbackGoal };
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function openElementConfirmModal({ elementA, elementB, goal }) {
+      return new Promise((resolve) => {
+        const backdrop = document.getElementById("elementConfirmModalBackdrop");
+        const inputA = document.getElementById("confirmElementAInput");
+        const inputB = document.getElementById("confirmElementBInput");
+        const inputGoal = document.getElementById("confirmGoalInput");
+        const cancelBtn = document.getElementById("cancelElementConfirmBtn");
+        const proceedBtn = document.getElementById("proceedElementConfirmBtn");
+
+        if (!backdrop || !inputA || !inputB || !inputGoal || !cancelBtn || !proceedBtn) {
+          resolve({ elementA, elementB, goal });
+          return;
+        }
+
+        inputA.value = elementA || "";
+        inputB.value = elementB || "";
+        inputGoal.value = goal || "";
+
+        const cleanup = (result) => {
+          backdrop.classList.remove("is-open");
+          cancelBtn.removeEventListener("click", onCancel);
+          proceedBtn.removeEventListener("click", onProceed);
+          backdrop.removeEventListener("click", onBackdrop);
+          resolve(result);
+        };
+
+        const onCancel = () => cleanup(null);
+        const onProceed = () => cleanup({
+          elementA: inputA.value.trim() || elementA || "画像A",
+          elementB: inputB.value.trim() || elementB || "画像B",
+          goal: inputGoal.value.trim() || goal || "1年後の新商品"
+        });
+        const onBackdrop = (e) => {
+          if (e.target === backdrop) cleanup(null);
+        };
+
+        cancelBtn.addEventListener("click", onCancel);
+        proceedBtn.addEventListener("click", onProceed);
+        backdrop.addEventListener("click", onBackdrop);
+
+        backdrop.classList.add("is-open");
+        setTimeout(() => inputA.focus(), 30);
+      });
+    }
+
+    async function requestIdeaSynthesis(imgA, imgB, goalText, promptText, confirmedElements = null) {
       const endpoint = ((dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint) || DEFAULT_API_ENDPOINT).trim();
       const fallbackGoal = (goalText || "").trim() || "新しい実用アイデアを生み出す";
       const base = buildIdeaMetadata(imgA, imgB, fallbackGoal);
@@ -2640,8 +2821,27 @@
         return;
       }
 
-      lastGenerationStartedAt = nowMs;
       dom.runCrossBtn.disabled = true;
+      let confirmed = null;
+      try {
+        const inspected = await inspectImageElements(state.imageA, state.imageB, rawGoal);
+        confirmed = await openElementConfirmModal(inspected);
+      } finally {
+        if (!confirmed) {
+          dom.runCrossBtn.disabled = false;
+        }
+      }
+      if (!confirmed) {
+        showToast("生成をキャンセルしました");
+        return;
+      }
+
+      const activeGoal = confirmed.goal;
+      if (dom.goalInput) {
+        dom.goalInput.value = activeGoal;
+      }
+
+      lastGenerationStartedAt = Date.now();
       state.credits -= 1;
       updateCreditUI();
 
@@ -2649,8 +2849,8 @@
         await playCollisionAnimation(state.imageA, state.imageB);
 
         const now = Date.now();
-        const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
-        const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
+        const promptText = buildCrossPrompt(state.imageA, state.imageB, activeGoal);
+        const meta = await requestIdeaSynthesis(state.imageA, state.imageB, activeGoal, promptText, confirmed);
         await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
         const ideaDataUrl = dom.ideaCanvas.toDataURL("image/png");
 
