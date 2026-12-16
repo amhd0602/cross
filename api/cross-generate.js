@@ -2,6 +2,8 @@ const ALLOWED_IMAGE_MODELS = new Set([
   "gemini-2.5-flash-image"
 ]);
 
+const TEXT_PLANNER_MODEL = "gemini-2.5-flash";
+
 // 許可するオリジン（必要に応じて独自ドメインを追加してください）
 const ALLOWED_ORIGINS = new Set([
   "https://cross-ten-swart.vercel.app",
@@ -55,7 +57,6 @@ function checkRateLimit(clientKey) {
   const now = Date.now();
   cleanupRateLimitStore(now);
 
-  // 全体の安全弁（1時間あたりの上限）
   if (now - globalWindowStart > GLOBAL_WINDOW_MS) {
     globalWindowStart = now;
     globalRequestCount = 0;
@@ -103,7 +104,6 @@ function parseDataUrl(dataUrl) {
   if (!match) return null;
   const normalizedMime = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
   const base64Data = match[2].trim();
-  // 約3MB相当までに制限
   if (!base64Data || base64Data.length > 4_200_000) return null;
   return {
     mimeType: normalizedMime,
@@ -130,35 +130,43 @@ function sanitizeLabel(value, fallback, maxLen = 60) {
   return cleaned || fallback;
 }
 
-function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, hasImgA, hasImgB }) {
+function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB }) {
+  const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
+  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
+  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
+
+  return [
+    "あなたは「cross（Human Intelligence × Artificial Intelligence）」のアイデア設計ディレクターです。",
+    `GOAL（ユーザーの問い・テーマ）：${cleanGoal}`,
+    hasImgA ? `添付画像1枚目：画像A（${labelA}）` : "",
+    hasImgB ? `添付画像2枚目：画像B（${labelB}）` : "",
+    "",
+    "【あなたの役割】",
+    "1. GOALの言葉の意味と文脈を読み取り、画像Aと画像Bのどちらが『土台・カテゴリ（本来あるべき姿）』で、どちらが『機能・技術・文脈・エッセンスを与える要素』になるかを判断してください。",
+    "2. 絶対に「片方の絵に、もう片方の見た目の部品（翼・噴射炎・タイヤ・窓など）をそのまま貼り付けただけの合体物」にしないでください。",
+    "   - 悪い例：りんご × ロケット で「未来のくだもの」なのに、翼と噴射炎がついて宇宙を飛ぶ『りんご型ロケット』にしてしまう。",
+    "   - 良い例：りんご × ロケット で「未来のくだもの」なら、あくまで『本当に食べられる次世代の果実』というカテゴリを保ったまま、ロケットが持つ文脈（宇宙環境での栽培、高エネルギー栄養、保護カプセルのような外皮や構造、無重力でも瑞々しさを保つ仕組みなど）を果実自身のデザイン・断面・質感へと昇華させる。",
+    "3. 画像Aの雰囲気やモチーフの魅力を活かしつつ、GOALを叶える新しいアイデアを具体的な1枚のビジュアル描写に翻訳してください。",
+    "",
+    "【出力フォーマット（必ずJSONのみ出力）】",
+    "{",
+    '  "ideaDescription": "ユーザーに表示する日本語のアイデア解説（1〜2文、簡潔でわかりやすく）",',
+    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。被写体の構造、質感、色合い、背景、ライティング、イラスト/写真のテイストを具体的に記述し、見た目の部品の単純な合体（翼や炎の付与など）を避けた1枚の完成ビジュアルを描写すること。画像内に文字やロゴを一切描かない指示も含めること。"',
+    "}"
+  ].filter(Boolean).join("\n");
+}
+
+function buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }) {
   const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
   const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
+  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
+  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
 
-  const basePrompt = [
-    "あなたは「cross（Human Intelligence × Artificial Intelligence）」のためのアイデア可視化エンジンです。",
-    `GOAL（問い・目的）：${cleanGoal}`,
-    `出力アスペクト比：${aspectLabel}`,
-    "GOAL（入力テキスト）の文脈や言葉の意味を読み取り、画像Aと画像Bのどちらが「基礎・主体・対象」となり、どちらが「変化・機能・推進力・環境などの要素」を与えるかを適切に判断してください。",
-    "たとえば「未来のくだもの」のようにテーマが示された場合、単に片方の形にもう片方を当てはめただけの合体（例：くだもの型の乗り物）にするのではなく、GOALが指す本質（くだものとしての存在感や未来性）を軸に、もう一方の要素を自然に統合した1枚のビジュアルで表現してください。"
+  return [
+    `GOAL「${cleanGoal}」を叶える新しいアイデアのビジュアル（アスペクト比 ${aspectLabel}）。`,
+    `モチーフ「${labelA}」と「${labelB}」の単なるパーツ合体やコラージュではなく、GOALが示す本来のカテゴリ・実用性を保ったまま両者の概念を自然に融合させた1枚のクリーンなビジュアルを描いてください。`,
+    "画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かしを一切描かないでください（NO TEXT / NO LETTERS / NO WATERMARKS）。"
   ].join("\n");
-
-  const attachmentNotes = [];
-  if (hasImgA) {
-    attachmentNotes.push(`添付画像1枚目：画像A（${sanitizeLabel(imageA?.name, "Image A", 60)}）`);
-  }
-  if (hasImgB) {
-    attachmentNotes.push(`添付画像2枚目：画像B（${sanitizeLabel(imageB?.name, "Image B", 60)}）`);
-  }
-
-  const strictRules = [
-    "",
-    "【画像生成ルール】",
-    ...(attachmentNotes.length ? attachmentNotes : []),
-    "- GOALの文脈に沿ってAとBの役割（土台／要素・作用）を整理し、単なるコラージュや形だけの合体ではない新しいアイデア・仕組み・プロダクト・シーンを描いてください。",
-    "- 画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・吹き出し・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
-  ].join("\n");
-
-  return `${basePrompt}${strictRules}`;
 }
 
 export default async function handler(req, res) {
@@ -181,7 +189,6 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // ブラウザからのクロスオリジン不正呼び出しをブロック
   if (origin && !isAllowedOrigin(origin)) {
     return res.status(403).json({ error: "Forbidden origin" });
   }
@@ -214,6 +221,7 @@ export default async function handler(req, res) {
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
+    const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
     const resolvedModel = resolveImageModel(model);
     const parsedA = parseDataUrl(imageA?.src);
     const parsedB = parseDataUrl(imageB?.src);
@@ -224,36 +232,77 @@ export default async function handler(req, res) {
     if (imageB?.src && !parsedB) {
       return res.status(400).json({ error: "画像Bの形式またはサイズが不正です。" });
     }
-    // 画像なしの純粋なテキスト生成としての悪用を防止
     if (!parsedA && !parsedB) {
       return res.status(400).json({ error: "少なくとも1枚の画像を指定してください。" });
     }
 
-    const instructionText = buildInstructionPrompt({
-      imageA,
-      imageB,
-      goal,
-      outputOrientation,
-      hasImgA: Boolean(parsedA),
-      hasImgB: Boolean(parsedB)
-    });
-
-    const parts = [{ text: instructionText }];
-    if (parsedA) {
-      parts.push({ inlineData: parsedA });
-    }
-    if (parsedB) {
-      parts.push({ inlineData: parsedB });
-    }
-
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(resolvedModel)}:generateContent`;
-
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 50_000);
 
-    let geminiRes;
     try {
-      geminiRes = await fetch(endpoint, {
+      // ステップ1: テキストモデルでGOALの文脈・役割を解釈し、概念を統合したビジュアル指示を作成
+      const plannerPrompt = buildPlannerPrompt({
+        imageA,
+        imageB,
+        goal,
+        hasImgA: Boolean(parsedA),
+        hasImgB: Boolean(parsedB)
+      });
+
+      const plannerParts = [{ text: plannerPrompt }];
+      if (parsedA) plannerParts.push({ inlineData: parsedA });
+      if (parsedB) plannerParts.push({ inlineData: parsedB });
+
+      const plannerEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(TEXT_PLANNER_MODEL)}:generateContent`;
+      const plannerRes = await fetch(plannerEndpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: plannerParts }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.7
+          }
+        })
+      });
+
+      let plannedIdeaDesc = "";
+      let plannedImagePrompt = "";
+
+      if (plannerRes.ok) {
+        const plannerJson = await plannerRes.json();
+        const rawText = plannerJson?.candidates?.[0]?.content?.parts
+          ?.map((p) => p?.text || "")
+          .join("")
+          .trim();
+
+        if (rawText) {
+          try {
+            const parsedPlan = JSON.parse(rawText);
+            plannedIdeaDesc = sanitizeLabel(parsedPlan?.ideaDescription, "", 240);
+            plannedImagePrompt = String(parsedPlan?.imagePrompt || "").trim();
+          } catch {
+            console.warn("Planner JSON parse fallback");
+          }
+        }
+      } else {
+        console.warn("Planner API non-ok status:", plannerRes.status);
+      }
+
+      const finalImagePrompt = [
+        plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }),
+        "",
+        `出力アスペクト比：${aspectLabel}`,
+        "重要ルール：画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
+      ].join("\n");
+
+      // ステップ2: 翻訳されたコンセプト指示をもとに画像生成（片方のパーツ引きずりを防ぐためテキスト指示で描画）
+      const imageEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(resolvedModel)}:generateContent`;
+      const geminiRes = await fetch(imageEndpoint, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -264,7 +313,7 @@ export default async function handler(req, res) {
           contents: [
             {
               role: "user",
-              parts
+              parts: [{ text: finalImagePrompt }]
             }
           ],
           generationConfig: {
@@ -275,52 +324,52 @@ export default async function handler(req, res) {
           }
         })
       });
+
+      const geminiJson = await geminiRes.json();
+
+      if (!geminiRes.ok) {
+        console.error("Gemini API error:", geminiRes.status, geminiJson?.error?.message || "unknown");
+        return res.status(502).json({
+          error: "画像生成サービスでエラーが発生しました。時間をおいて再度お試しください。"
+        });
+      }
+
+      const candidates = geminiJson?.candidates || [];
+      let generatedImageUrl = null;
+      let modelText = "";
+
+      for (const cand of candidates) {
+        const resParts = cand?.content?.parts || [];
+        for (const p of resParts) {
+          if (p?.inlineData?.data && !generatedImageUrl) {
+            const mime = p.inlineData.mimeType || "image/png";
+            generatedImageUrl = `data:${mime};base64,${p.inlineData.data}`;
+          }
+          if (p?.text) {
+            modelText += (modelText ? "\n" : "") + p.text;
+          }
+        }
+      }
+
+      if (!generatedImageUrl) {
+        return res.status(502).json({
+          error: "画像を生成できませんでした。別の組み合わせや表現でお試しください。"
+        });
+      }
+
+      const cleanGoal = sanitizeLabel(goal, "実用アイデア可視化", 120);
+      const nameA = sanitizeLabel(imageA?.name, "A", 60);
+      const nameB = sanitizeLabel(imageB?.name, "B", 60);
+
+      return res.status(200).json({
+        title: cleanGoal,
+        desc: plannedIdeaDesc || modelText || `「${nameA}」×「${nameB}」から導いた実用アイデアの可視化結果です。`,
+        novelty: `掛け合わせ：${nameA} × ${nameB}（${aspectRatio}）`,
+        imageUrl: generatedImageUrl
+      });
     } finally {
       clearTimeout(timeoutId);
     }
-
-    const geminiJson = await geminiRes.json();
-
-    if (!geminiRes.ok) {
-      console.error("Gemini API error:", geminiRes.status, geminiJson?.error?.message || "unknown");
-      return res.status(502).json({
-        error: "画像生成サービスでエラーが発生しました。時間をおいて再度お試しください。"
-      });
-    }
-
-    const candidates = geminiJson?.candidates || [];
-    let generatedImageUrl = null;
-    let modelText = "";
-
-    for (const cand of candidates) {
-      const resParts = cand?.content?.parts || [];
-      for (const p of resParts) {
-        if (p?.inlineData?.data && !generatedImageUrl) {
-          const mime = p.inlineData.mimeType || "image/png";
-          generatedImageUrl = `data:${mime};base64,${p.inlineData.data}`;
-        }
-        if (p?.text) {
-          modelText += (modelText ? "\n" : "") + p.text;
-        }
-      }
-    }
-
-    if (!generatedImageUrl) {
-      return res.status(502).json({
-        error: "画像を生成できませんでした。別の組み合わせや表現でお試しください。"
-      });
-    }
-
-    const cleanGoal = sanitizeLabel(goal, "実用アイデア可視化", 120);
-    const nameA = sanitizeLabel(imageA?.name, "A", 60);
-    const nameB = sanitizeLabel(imageB?.name, "B", 60);
-
-    return res.status(200).json({
-      title: cleanGoal,
-      desc: modelText || `「${nameA}」×「${nameB}」から導いた実用アイデアの可視化結果です。`,
-      novelty: `掛け合わせ：${nameA} × ${nameB}（${aspectRatio}）`,
-      imageUrl: generatedImageUrl
-    });
   } catch (err) {
     console.error("cross-generate handler error:", err?.name || "Error");
     if (err?.name === "AbortError") {
