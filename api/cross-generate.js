@@ -2,30 +2,76 @@ const ALLOWED_IMAGE_MODELS = new Set([
   "gemini-2.5-flash-image"
 ]);
 
-// 同一インスタンス内での短時間レート制限（サーバーレス環境ではベストエフォート）
-const RATE_LIMIT_WINDOW_MS = 60_000;   // 1分間
-const MAX_REQUESTS_PER_WINDOW = 10;    // 1分あたり最大10回
-const MIN_REQUEST_INTERVAL_MS = 3_000; // 連続リクエストの最低間隔（3秒）
+// 許可するオリジン（必要に応じて独自ドメインを追加してください）
+const ALLOWED_ORIGINS = new Set([
+  "https://cross-ten-swart.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000"
+]);
+
+// レート制限設定（サーバーレスインスタンス単位の防御）
+const RATE_LIMIT_WINDOW_MS = 60_000;      // 1分間
+const MAX_REQUESTS_PER_WINDOW = 6;        // 1IPあたり1分最大6回
+const MIN_REQUEST_INTERVAL_MS = 4_000;    // 連続リクエスト最低間隔（4秒）
+const GLOBAL_WINDOW_MS = 60 * 60_000;     // 1時間
+const MAX_GLOBAL_REQUESTS_PER_HOUR = 120; // インスタンス全体の1時間上限
+
 const rateLimitStore = new Map();
+let globalWindowStart = Date.now();
+let globalRequestCount = 0;
+
+function isAllowedOrigin(origin) {
+  if (!origin) return false;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  if (process.env.VERCEL_URL && origin === `https://${process.env.VERCEL_URL}`) {
+    return true;
+  }
+  return false;
+}
 
 function getClientKey(req) {
+  const realIp = req.headers["x-real-ip"];
+  if (typeof realIp === "string" && realIp.trim()) {
+    return realIp.trim();
+  }
   const forwarded = req.headers["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.trim()) {
-    return forwarded.split(",")[0].trim();
+    const ips = forwarded.split(",").map((s) => s.trim()).filter(Boolean);
+    if (ips.length > 0) return ips[0];
   }
   return req.socket?.remoteAddress || "unknown";
 }
 
+function cleanupRateLimitStore(now) {
+  if (rateLimitStore.size < 500) return;
+  for (const [key, entry] of rateLimitStore.entries()) {
+    if (now - entry.windowStart > RATE_LIMIT_WINDOW_MS * 2) {
+      rateLimitStore.delete(key);
+    }
+  }
+}
+
 function checkRateLimit(clientKey) {
   const now = Date.now();
-  const entry = rateLimitStore.get(clientKey);
+  cleanupRateLimitStore(now);
 
+  // 全体の安全弁（1時間あたりの上限）
+  if (now - globalWindowStart > GLOBAL_WINDOW_MS) {
+    globalWindowStart = now;
+    globalRequestCount = 0;
+  }
+  if (globalRequestCount >= MAX_GLOBAL_REQUESTS_PER_HOUR) {
+    return { allowed: false, retryAfterSec: 60 };
+  }
+
+  const entry = rateLimitStore.get(clientKey);
   if (!entry || now - entry.windowStart > RATE_LIMIT_WINDOW_MS) {
     rateLimitStore.set(clientKey, {
       windowStart: now,
       lastRequestAt: now,
       count: 1
     });
+    globalRequestCount += 1;
     return { allowed: true, retryAfterSec: 0 };
   }
 
@@ -47,6 +93,7 @@ function checkRateLimit(clientKey) {
 
   entry.count += 1;
   entry.lastRequestAt = now;
+  globalRequestCount += 1;
   return { allowed: true, retryAfterSec: 0 };
 }
 
@@ -56,7 +103,8 @@ function parseDataUrl(dataUrl) {
   if (!match) return null;
   const normalizedMime = match[1].toLowerCase() === "image/jpg" ? "image/jpeg" : match[1].toLowerCase();
   const base64Data = match[2].trim();
-  if (!base64Data || base64Data.length > 8_000_000) return null;
+  // 約3MB相当までに制限
+  if (!base64Data || base64Data.length > 4_200_000) return null;
   return {
     mimeType: normalizedMime,
     data: base64Data
@@ -74,25 +122,31 @@ function resolveImageModel(requestedModel) {
   return "gemini-2.5-flash-image";
 }
 
-function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, customPrompt, hasImgA, hasImgB }) {
-  const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
-  const cleanGoal = String(goal || "").trim().slice(0, 120) || "新しい実用アイデアを生み出す";
+function sanitizeLabel(value, fallback, maxLen = 60) {
+  const cleaned = String(value || "")
+    .replace(/[\r\n\t]+/g, " ")
+    .trim()
+    .slice(0, maxLen);
+  return cleaned || fallback;
+}
 
-  const basePrompt = (customPrompt && typeof customPrompt === "string" && customPrompt.trim())
-    ? customPrompt.trim().slice(0, 2000)
-    : [
-        "あなたは「cross（Human Intelligence × Artificial Intelligence）」のためのアイデア可視化エンジンです。",
-        `GOAL（問い・目的）：${cleanGoal}`,
-        `出力アスペクト比：${aspectLabel}`,
-        "画像Aと画像Bを単に並べるコラージュではなく、両者の性質や構造を組み合わせ、GOALを叶える実用性のある新しいアイデア・道具・仕組み・シーンを1枚のビジュアルで表現してください。"
-      ].join("\n");
+function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, hasImgA, hasImgB }) {
+  const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
+  const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
+
+  const basePrompt = [
+    "あなたは「cross（Human Intelligence × Artificial Intelligence）」のためのアイデア可視化エンジンです。",
+    `GOAL（問い・目的）：${cleanGoal}`,
+    `出力アスペクト比：${aspectLabel}`,
+    "画像Aと画像Bを単に並べるコラージュではなく、両者の性質や構造を組み合わせ、GOALを叶える実用性のある新しいアイデア・道具・仕組み・シーンを1枚のビジュアルで表現してください。"
+  ].join("\n");
 
   const attachmentNotes = [];
   if (hasImgA) {
-    attachmentNotes.push(`添付画像1枚目：画像A（${String(imageA?.name || "Image A").slice(0, 60)}）`);
+    attachmentNotes.push(`添付画像1枚目：画像A（${sanitizeLabel(imageA?.name, "Image A", 60)}）`);
   }
   if (hasImgB) {
-    attachmentNotes.push(`添付画像2枚目：画像B（${String(imageB?.name || "Image B").slice(0, 60)}）`);
+    attachmentNotes.push(`添付画像2枚目：画像B（${sanitizeLabel(imageB?.name, "Image B", 60)}）`);
   }
 
   const strictRules = [
@@ -107,16 +161,28 @@ function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, custo
 }
 
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
+  const origin = req.headers.origin;
+  if (origin && isAllowedOrigin(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
 
   if (req.method === "OPTIONS") {
+    if (origin && !isAllowedOrigin(origin)) {
+      return res.status(403).end();
+    }
     return res.status(200).end();
   }
 
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  // ブラウザからのクロスオリジン不正呼び出しをブロック
+  if (origin && !isAllowedOrigin(origin)) {
+    return res.status(403).json({ error: "Forbidden origin" });
   }
 
   const clientKey = getClientKey(req);
@@ -132,7 +198,8 @@ export default async function handler(req, res) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: "GEMINI_API_KEY is not configured on the server" });
+    console.error("GEMINI_API_KEY is not configured");
+    return res.status(500).json({ error: "サーバー設定エラーが発生しました。" });
   }
 
   try {
@@ -142,7 +209,6 @@ export default async function handler(req, res) {
       imageB = null,
       goal = "",
       outputOrientation = "portrait",
-      prompt = "",
       model = ""
     } = body;
 
@@ -157,13 +223,16 @@ export default async function handler(req, res) {
     if (imageB?.src && !parsedB) {
       return res.status(400).json({ error: "画像Bの形式またはサイズが不正です。" });
     }
+    // 画像なしの純粋なテキスト生成としての悪用を防止
+    if (!parsedA && !parsedB) {
+      return res.status(400).json({ error: "少なくとも1枚の画像を指定してください。" });
+    }
 
     const instructionText = buildInstructionPrompt({
       imageA,
       imageB,
       goal,
       outputOrientation,
-      customPrompt: prompt,
       hasImgA: Boolean(parsedA),
       hasImgB: Boolean(parsedB)
     });
@@ -176,35 +245,45 @@ export default async function handler(req, res) {
       parts.push({ inlineData: parsedB });
     }
 
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(resolvedModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(resolvedModel)}:generateContent`;
 
-    const geminiRes = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 50_000);
+
+    let geminiRes;
+    try {
+      geminiRes = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [
+            {
+              role: "user",
+              parts
+            }
+          ],
+          generationConfig: {
+            responseModalities: ["IMAGE"],
+            imageConfig: {
+              aspectRatio
+            }
           }
-        ],
-        generationConfig: {
-          responseModalities: ["IMAGE"],
-          imageConfig: {
-            aspectRatio
-          }
-        }
-      })
-    });
+        })
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     const geminiJson = await geminiRes.json();
 
     if (!geminiRes.ok) {
-      return res.status(geminiRes.status).json({
-        error: geminiJson?.error?.message || "Gemini API request failed",
-        details: geminiJson?.error || null
+      console.error("Gemini API error:", geminiRes.status, geminiJson?.error?.message || "unknown");
+      return res.status(502).json({
+        error: "画像生成サービスでエラーが発生しました。時間をおいて再度お試しください。"
       });
     }
 
@@ -227,21 +306,27 @@ export default async function handler(req, res) {
 
     if (!generatedImageUrl) {
       return res.status(502).json({
-        error: "Gemini response did not include an image",
-        text: modelText || null
+        error: "画像を生成できませんでした。別の組み合わせや表現でお試しください。"
       });
     }
 
-    const cleanGoal = String(goal || "").trim() || "実用アイデア可視化";
+    const cleanGoal = sanitizeLabel(goal, "実用アイデア可視化", 120);
+    const nameA = sanitizeLabel(imageA?.name, "A", 60);
+    const nameB = sanitizeLabel(imageB?.name, "B", 60);
+
     return res.status(200).json({
       title: cleanGoal,
-      desc: modelText || `「${imageA?.name || "A"}」×「${imageB?.name || "B"}」から導いた実用アイデアの可視化結果です。`,
-      novelty: `掛け合わせ：${imageA?.name || "A"} × ${imageB?.name || "B"}（${aspectRatio}）`,
+      desc: modelText || `「${nameA}」×「${nameB}」から導いた実用アイデアの可視化結果です。`,
+      novelty: `掛け合わせ：${nameA} × ${nameB}（${aspectRatio}）`,
       imageUrl: generatedImageUrl
     });
   } catch (err) {
+    console.error("cross-generate handler error:", err?.name || "Error");
+    if (err?.name === "AbortError") {
+      return res.status(504).json({ error: "画像生成がタイムアウトしました。再度お試しください。" });
+    }
     return res.status(500).json({
-      error: err?.message || "Unexpected server error"
+      error: "サーバー内部で予期しないエラーが発生しました。"
     });
   }
 }
