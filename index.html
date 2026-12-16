@@ -503,6 +503,41 @@
       background: var(--bg-card);
     }
 
+    .goal-preset-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .goal-preset-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .goal-preset-chip {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .goal-preset-chip:hover {
+      background: var(--bg-subtle);
+      border-color: var(--accent-black);
+      transform: translateY(-1px);
+    }
+
+    .goal-preset-chip:active {
+      transform: scale(0.97);
+    }
+
     .inline-square-output {
       display: none;
       width: 100%;
