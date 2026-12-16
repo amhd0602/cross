@@ -138,7 +138,8 @@ function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, hasIm
     "あなたは「cross（Human Intelligence × Artificial Intelligence）」のためのアイデア可視化エンジンです。",
     `GOAL（問い・目的）：${cleanGoal}`,
     `出力アスペクト比：${aspectLabel}`,
-    "画像Aと画像Bを単に並べるコラージュではなく、両者の性質や構造を組み合わせ、GOALを叶える実用性のある新しいアイデア・道具・仕組み・シーンを1枚のビジュアルで表現してください。"
+    "GOAL（入力テキスト）の文脈や言葉の意味を読み取り、画像Aと画像Bのどちらが「基礎・主体・対象」となり、どちらが「変化・機能・推進力・環境などの要素」を与えるかを適切に判断してください。",
+    "たとえば「未来のくだもの」のようにテーマが示された場合、単に片方の形にもう片方を当てはめただけの合体（例：くだもの型の乗り物）にするのではなく、GOALが指す本質（くだものとしての存在感や未来性）を軸に、もう一方の要素を自然に統合した1枚のビジュアルで表現してください。"
   ].join("\n");
 
   const attachmentNotes = [];
@@ -153,7 +154,7 @@ function buildInstructionPrompt({ imageA, imageB, goal, outputOrientation, hasIm
     "",
     "【画像生成ルール】",
     ...(attachmentNotes.length ? attachmentNotes : []),
-    "- 切り貼りや単なる合成ではなく、GOALに沿った新しいアイデア・仕組み・プロダクト・シーンとして自然に統合された1枚の画像を生成してください。",
+    "- GOALの文脈に沿ってAとBの役割（土台／要素・作用）を整理し、単なるコラージュや形だけの合体ではない新しいアイデア・仕組み・プロダクト・シーンを描いてください。",
     "- 画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・吹き出し・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
   ].join("\n");
 
@@ -330,3 +331,6 @@ export default async function handler(req, res) {
     });
   }
 }
+```[cite: 10]
+
+反映後に「りんごの絵（A）× ロケットの絵（B）」＋「未来のくだもの」で試して、りんご側がベースになった未来的な果物として出力されるか確認してみてください。
