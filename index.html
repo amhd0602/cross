@@ -2757,6 +2757,19 @@
     }
 
     function bindEvents() {
+      document.querySelectorAll(".goal-preset-chip").forEach((chip) => {
+        chip.addEventListener("click", () => {
+          const presetGoal = chip.getAttribute("data-goal") || "";
+          const inputEl = dom.goalInput || document.getElementById("goalInput");
+          if (!inputEl) return;
+          inputEl.value = presetGoal;
+          inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+          inputEl.focus();
+          if (typeof showToast === "function") {
+            showToast("「" + presetGoal + "」を入力しました");
+          }
+        });
+      });
       const creditRefillBtn = document.getElementById("creditRefillBtn");
       if (creditRefillBtn) {
         creditRefillBtn.addEventListener("click", () => {
