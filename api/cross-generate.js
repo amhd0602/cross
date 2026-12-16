@@ -268,6 +268,7 @@ export default async function handler(req, res) {
 
       let plannedIdeaDesc = "";
       let plannedImagePrompt = "";
+      let parsedPlan = null;
 
       if (plannerRes.ok) {
         const plannerJson = await plannerRes.json();
@@ -278,7 +279,7 @@ export default async function handler(req, res) {
 
         if (rawText) {
           try {
-            const parsedPlan = JSON.parse(rawText);
+            parsedPlan = JSON.parse(rawText);
             plannedIdeaDesc = sanitizeLabel(parsedPlan?.ideaDescription, "", 240);
             plannedImagePrompt = String(parsedPlan?.imagePrompt || "").trim();
           } catch {
@@ -290,8 +291,10 @@ export default async function handler(req, res) {
       }
 
       if (step === "inspect") {
-        const extractedA = sanitizeLabel(parsedPlan?.elementA || parsedPlan?.observedSubjects, labelA || "画像A", 80);
-        const extractedB = sanitizeLabel(parsedPlan?.elementB, labelB || "画像B", 80);
+        const fallbackA = sanitizeLabel(confirmedElementA || imageA?.name, "画像A", 60);
+        const fallbackB = sanitizeLabel(confirmedElementB || imageB?.name, "画像B", 60);
+        const extractedA = sanitizeLabel(parsedPlan?.elementA || parsedPlan?.observedSubjects, fallbackA, 80);
+        const extractedB = sanitizeLabel(parsedPlan?.elementB, fallbackB, 80);
         return res.status(200).json({
           elementA: extractedA,
           elementB: extractedB,
