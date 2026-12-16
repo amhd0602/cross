@@ -149,11 +149,11 @@ function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB, confirmedE
   ].filter(Boolean).join("\n");
 }
 
-function buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }) {
+function buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation, confirmedElementA, confirmedElementB }) {
   const aspectLabel = outputOrientation === "landscape" ? "4:3（横長）" : "3:4（縦長）";
   const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
-  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
-  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
+  const labelA = sanitizeLabel(confirmedElementA || imageA?.name, "Image A", 60);
+  const labelB = sanitizeLabel(confirmedElementB || imageB?.name, "Image B", 60);
 
   return [
     `GOAL「${cleanGoal}」を叶える新しいアイデアのビジュアル（アスペクト比 ${aspectLabel}）。`,
@@ -211,7 +211,10 @@ export default async function handler(req, res) {
       imageB = null,
       goal = "",
       outputOrientation = "portrait",
-      model = ""
+      model = "",
+      step = "",
+      confirmedElementA = "",
+      confirmedElementB = ""
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
@@ -303,7 +306,7 @@ export default async function handler(req, res) {
       }
 
       const finalImagePrompt = [
-        plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }),
+        plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation, confirmedElementA, confirmedElementB }),
         "",
         `出力アスペクト比：${aspectLabel}`,
         "重要ルール：矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないでください。また、画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・吹き出し・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
@@ -367,8 +370,8 @@ export default async function handler(req, res) {
       }
 
       const cleanGoal = sanitizeLabel(goal, "実用アイデア可視化", 120);
-      const nameA = sanitizeLabel(imageA?.name, "A", 60);
-      const nameB = sanitizeLabel(imageB?.name, "B", 60);
+      const nameA = sanitizeLabel(confirmedElementA || imageA?.name, "A", 60);
+      const nameB = sanitizeLabel(confirmedElementB || imageB?.name, "B", 60);
 
       return res.status(200).json({
         title: cleanGoal,
