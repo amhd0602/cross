@@ -220,7 +220,10 @@ export default async function handler(req, res) {
       imageB = null,
       goal = "",
       outputOrientation = "portrait",
-      model = ""
+      model = "",
+      mode = "",
+      visionA: userVisionA = "",
+      visionB: userVisionB = ""
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
