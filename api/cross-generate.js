@@ -2,7 +2,7 @@ const ALLOWED_IMAGE_MODELS = new Set([
   "gemini-2.5-flash-image"
 ]);
 
-const TEXT_PLANNER_MODEL = (process.env.GEMINI_PLANNER_MODEL || "").trim() || "gemini-2.0-flash";
+const TEXT_PLANNER_MODEL = (process.env.GEMINI_PLANNER_MODEL || "").trim() || "gemini-3.8-flash";
 
 // 許可するオリジン（必要に応じて独自ドメインを追加してください）
 const ALLOWED_ORIGINS = new Set([
