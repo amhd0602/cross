@@ -273,6 +273,8 @@ export default async function handler(req, res) {
         })
       });
 
+      let plannedVisionA = "";
+      let plannedVisionB = "";
       let plannedIdeaDesc = "";
       let plannedImagePrompt = "";
 
@@ -286,11 +288,11 @@ export default async function handler(req, res) {
         if (rawText) {
           try {
             const parsedPlan = JSON.parse(rawText);
-            const visionA = sanitizeLabel(parsedPlan?.visionA, "", 200);
-            const visionB = sanitizeLabel(parsedPlan?.visionB, "", 200);
+            plannedVisionA = sanitizeLabel(parsedPlan?.visionA, "", 200);
+            plannedVisionB = sanitizeLabel(parsedPlan?.visionB, "", 200);
             plannedIdeaDesc = sanitizeLabel(parsedPlan?.ideaDescription, "", 240);
             plannedImagePrompt = String(parsedPlan?.imagePrompt || "").trim();
-            console.log("Planner vision:", JSON.stringify({ visionA, visionB, ideaDescription: plannedIdeaDesc }));
+            console.log("Planner vision:", JSON.stringify({ visionA: plannedVisionA, visionB: plannedVisionB, ideaDescription: plannedIdeaDesc }));
           } catch {
             console.warn("Planner JSON parse fallback");
           }
@@ -367,9 +369,14 @@ export default async function handler(req, res) {
       const nameA = sanitizeLabel(imageA?.name, "A", 60);
       const nameB = sanitizeLabel(imageB?.name, "B", 60);
 
+      const baseDesc = plannedIdeaDesc || modelText || `「${nameA}」×「${nameB}」から導いた実用アイデアの可視化結果です。`;
+      const visionNote = (plannedVisionA || plannedVisionB)
+        ? `\n[認識A: ${plannedVisionA || "なし"} / 認識B: ${plannedVisionB || "なし"}]`
+        : "\n[認識: プランナー未反映・フォールバック]";
+
       return res.status(200).json({
         title: cleanGoal,
-        desc: plannedIdeaDesc || modelText || `「${nameA}」×「${nameB}」から導いた実用アイデアの可視化結果です。`,
+        desc: `${baseDesc}${visionNote}`,
         novelty: `掛け合わせ：${nameA} × ${nameB}（${aspectRatio}）`,
         imageUrl: generatedImageUrl
       });
