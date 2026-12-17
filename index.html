@@ -2064,7 +2064,86 @@
       return canvas.toDataURL("image/jpeg", quality);
     }
 
-    async function requestIdeaSynthesis(imgA, imgB, goalText, promptText) {
+    async function requestImageAnalysis(imgA, imgB, goalText) {
+      const endpoint = ((dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint) || DEFAULT_API_ENDPOINT).trim();
+      const fallbackGoal = (goalText || "").trim() || "新しい実用アイデアを生み出す";
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+      try {
+        const [compactSrcA, compactSrcB] = await Promise.all([
+          compressDataUrlForApi(imgA?.src),
+          compressDataUrlForApi(imgB?.src)
+        ]);
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            mode: "analyze",
+            imageA: { name: imgA?.name || "Image A", src: compactSrcA },
+            imageB: { name: imgB?.name || "Image B", src: compactSrcB },
+            goal: fallbackGoal,
+            outputOrientation: state.outputOrientation
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const detail = data?.detail ? ` (${data.detail})` : "";
+          const err = new Error((data?.error || `HTTP ${res.status}`) + detail);
+          err.status = res.status;
+          throw err;
+        }
+        return {
+          visionA: data?.visionA || "",
+          visionB: data?.visionB || ""
+        };
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function openVisionConfirmModal(visionA, visionB) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("visionConfirmModal");
+        const inputA = document.getElementById("visionInputA");
+        const inputB = document.getElementById("visionInputB");
+        const okBtn = document.getElementById("visionOkBtn");
+        const cancelBtn = document.getElementById("visionCancelBtn");
+
+        if (!modal || !inputA || !inputB || !okBtn || !cancelBtn) {
+          resolve({ confirmed: true, visionA, visionB });
+          return;
+        }
+
+        inputA.value = visionA || "";
+        inputB.value = visionB || "";
+        modal.style.display = "flex";
+
+        const cleanup = () => {
+          modal.style.display = "none";
+          okBtn.removeEventListener("click", onOk);
+          cancelBtn.removeEventListener("click", onCancel);
+        };
+        const onOk = () => {
+          const result = {
+            confirmed: true,
+            visionA: inputA.value.trim(),
+            visionB: inputB.value.trim()
+          };
+          cleanup();
+          resolve(result);
+        };
+        const onCancel = () => {
+          cleanup();
+          resolve({ confirmed: false, visionA: "", visionB: "" });
+        };
+
+        okBtn.addEventListener("click", onOk);
+        cancelBtn.addEventListener("click", onCancel);
+      });
+    }
+
+    async function requestIdeaSynthesis(imgA, imgB, goalText, promptText, confirmedVision = null) {
       const endpoint = ((dom.apiEndpointInput ? dom.apiEndpointInput.value : state.apiEndpoint) || DEFAULT_API_ENDPOINT).trim();
       const fallbackGoal = (goalText || "").trim() || "新しい実用アイデアを生み出す";
       const base = buildIdeaMetadata(imgA, imgB, fallbackGoal);
@@ -2083,6 +2162,9 @@
             headers: { "Content-Type": "application/json" },
             signal: controller.signal,
             body: JSON.stringify({
+              mode: confirmedVision ? "generate" : undefined,
+              visionA: confirmedVision ? confirmedVision.visionA : undefined,
+              visionB: confirmedVision ? confirmedVision.visionB : undefined,
               imageA: {
                 name: imgA?.name || "Image A",
                 src: compactSrcA
@@ -2650,7 +2732,21 @@
 
         const now = Date.now();
         const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
-        const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText);
+        let confirmedVision = null;
+        if (state.useLiveApi) {
+          showToast("画像の内容を読み取っています…");
+          const analysis = await requestImageAnalysis(state.imageA, state.imageB, rawGoal);
+          const decision = await openVisionConfirmModal(analysis.visionA, analysis.visionB);
+          if (!decision.confirmed) {
+            state.credits += 1;
+            updateCreditUI();
+            showToast("生成をキャンセルしました");
+            return;
+          }
+          confirmedVision = { visionA: decision.visionA, visionB: decision.visionB };
+          showToast("確定した要素で画像を生成しています…");
+        }
+        const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText, confirmedVision);
         await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
         const ideaDataUrl = dom.ideaCanvas.toDataURL("image/png");
 
@@ -3250,5 +3346,26 @@
 
     initApp();
   </script>
+
+  <!-- 画像認識結果の確認・編集モーダル -->
+  <div id="visionConfirmModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.72); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:16px;">
+    <div style="width:100%; max-width:520px; background:#0f172a; color:#f8fafc; border:1px solid rgba(148,163,184,0.28); border-radius:18px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,0.45); font-family:inherit;">
+      <h3 style="margin:0 0 8px; font-size:17px; font-weight:700;">画像認識結果の確認</h3>
+      <p style="margin:0 0 14px; font-size:13px; color:#cbd5e1; line-height:1.5;">AIが読み取った各画像の内容です。問題なければ「OK（画像を生成）」を押してください。違っていれば直接テキストを修正できます。</p>
+      <div style="margin-bottom:12px;">
+        <label for="visionInputA" style="display:block; font-size:12px; font-weight:600; color:#93c5fd; margin-bottom:4px;">画像Aの要素</label>
+        <textarea id="visionInputA" rows="3" style="width:100%; box-sizing:border-box; border-radius:10px; border:1px solid rgba(148,163,184,0.35); background:#1e293b; color:#f8fafc; padding:10px; font-size:13px; line-height:1.45; resize:vertical;"></textarea>
+      </div>
+      <div style="margin-bottom:16px;">
+        <label for="visionInputB" style="display:block; font-size:12px; font-weight:600; color:#86efac; margin-bottom:4px;">画像Bの要素</label>
+        <textarea id="visionInputB" rows="3" style="width:100%; box-sizing:border-box; border-radius:10px; border:1px solid rgba(148,163,184,0.35); background:#1e293b; color:#f8fafc; padding:10px; font-size:13px; line-height:1.45; resize:vertical;"></textarea>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" id="visionCancelBtn" style="padding:10px 16px; border-radius:10px; border:1px solid rgba(148,163,184,0.35); background:transparent; color:#e2e8f0; font-size:13px; font-weight:600; cursor:pointer;">キャンセル</button>
+        <button type="button" id="visionOkBtn" style="padding:10px 18px; border-radius:10px; border:none; background:linear-gradient(135deg,#2563eb,#10b981); color:#fff; font-size:13px; font-weight:700; cursor:pointer;">OK（画像を生成）</button>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>

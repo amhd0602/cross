@@ -243,7 +243,92 @@ export default async function handler(req, res) {
     const timeoutId = setTimeout(() => controller.abort(), 50_000);
 
     try {
-      // ステップ1: テキストモデルでGOALの文脈・役割を解釈し、概念を統合したビジュアル指示を作成
+      // --- モード分岐: analyze（画像言語化のみ・画像生成しない） ---
+      if (mode === "analyze") {
+        const analyzePrompt = [
+          "添付画像に実際に写っている被写体・建築・乗り物・地形・色・構造を客観的・具体的に言語化してください。",
+          "ファイル名に引きずられず、見たままの実物を優先してください。未添付の画像は\"なし\"としてください。",
+          "【出力フォーマット（必ずJSONのみ出力）】",
+          "{",
+          "  \"visionA\": \"画像Aに写っている実物や特徴の客観的な言語化（未添付なら\\\"なし\\\"）\",",
+          "  \"visionB\": \"画像Bに写っている実物や特徴の客観的な言語化（未添付なら\\\"なし\\\"）\"",
+          "}"
+        ].join("\n");
+
+        const analyzeParts = [{ text: analyzePrompt }];
+        if (parsedA) analyzeParts.push({ inlineData: parsedA });
+        if (parsedB) analyzeParts.push({ inlineData: parsedB });
+
+        const plannerEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(TEXT_PLANNER_MODEL)}:generateContent`;
+        const plannerRes = await fetch(plannerEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: analyzeParts }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.2
+            }
+          })
+        });
+
+        if (!plannerRes.ok) {
+          const errText = await plannerRes.text().catch(() => "");
+          console.error("Analyze API error:", plannerRes.status, errText);
+          return res.status(502).json({
+            error: `画像の言語化に失敗しました（HTTP ${plannerRes.status}）。モデル名やAPI設定を確認してください。`,
+            detail: errText.slice(0, 300)
+          });
+        }
+
+        const plannerJson = await plannerRes.json();
+        const rawText = plannerJson?.candidates?.[0]?.content?.parts
+          ?.map((p) => p?.text || "")
+          .join("")
+          .trim();
+
+        let parsedVision = { visionA: "", visionB: "" };
+        try {
+          parsedVision = JSON.parse(rawText || "{}");
+        } catch {
+          console.error("Analyze JSON parse error:", rawText);
+          return res.status(502).json({
+            error: "画像の言語化結果の解析に失敗しました。",
+            detail: String(rawText || "").slice(0, 300)
+          });
+        }
+
+        return res.status(200).json({
+          mode: "analyze",
+          visionA: sanitizeLabel(parsedVision?.visionA, "なし", 300),
+          visionB: sanitizeLabel(parsedVision?.visionB, "なし", 300)
+        });
+      }
+
+      // --- モード分岐: generate（確定したテキスト要素のみを使って画像生成） ---
+      let plannedVisionA = sanitizeLabel(userVisionA, "", 300);
+      let plannedVisionB = sanitizeLabel(userVisionB, "", 300);
+      let plannedIdeaDesc = "";
+      let plannedImagePrompt = "";
+
+      if (mode === "generate" && (plannedVisionA || plannedVisionB)) {
+        const cleanGoalText = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
+        plannedIdeaDesc = `「${plannedVisionA || "なし"}」×「${plannedVisionB || "なし"}」をもとに「${cleanGoalText}」を可視化したアイデアです。`;
+        plannedImagePrompt = [
+          `テーマ（GOAL）：${cleanGoalText}`,
+          `要素A：${plannedVisionA || "なし"}`,
+          `要素B：${plannedVisionB || "なし"}`,
+          "上記の要素Aと要素Bの具体的な実物・構造・特徴を活かし、テーマに沿った実在感のある物理的シーン（被写体、建築・構造、質感、色合い、ライティング）を1枚のクリーンなビジュアルとして描いてください。",
+          "部品の単純な貼り合わせやコラージュ、空中に浮かぶガラス板・透明パネル・ホログラム・画面UIなどの抽象的なSF演出は避けてください。",
+          `出力アスペクト比：${aspectLabel}`,
+          "画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かしを一切描かないでください（NO TEXT / NO LETTERS / NO WATERMARKS）。"
+        ].join("\n");
+      } else {
+        // 既存のステップ1: テキストモデルでGOALの文脈・役割を解釈し、概念を統合したビジュアル指示を作成
       const plannerPrompt = buildPlannerPrompt({
         imageA,
         imageB,
@@ -273,11 +358,6 @@ export default async function handler(req, res) {
         })
       });
 
-      let plannedVisionA = "";
-      let plannedVisionB = "";
-      let plannedIdeaDesc = "";
-      let plannedImagePrompt = "";
-
       if (plannerRes.ok) {
         const plannerJson = await plannerRes.json();
         const rawText = plannerJson?.candidates?.[0]?.content?.parts
@@ -299,6 +379,8 @@ export default async function handler(req, res) {
         }
       } else {
         console.warn("Planner API non-ok status:", plannerRes.status);
+      }
+
       }
 
       const finalImagePrompt = [
