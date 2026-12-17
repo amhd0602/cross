@@ -2,7 +2,7 @@ const ALLOWED_IMAGE_MODELS = new Set([
   "gemini-2.5-flash-image"
 ]);
 
-const TEXT_PLANNER_MODEL = "gemini-2.5-flash";
+const TEXT_PLANNER_MODEL = (process.env.GEMINI_PLANNER_MODEL || "").trim() || "gemini-3.8-flash";
 
 // 許可するオリジン（必要に応じて独自ドメインを追加してください）
 const ALLOWED_ORIGINS = new Set([
@@ -132,26 +132,28 @@ function sanitizeLabel(value, fallback, maxLen = 60) {
 
 function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB }) {
   const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
-  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
-  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
+  const labelA = sanitizeLabel(imageA?.name, "未指定", 60);
+  const labelB = sanitizeLabel(imageB?.name, "未指定", 60);
 
   return [
-    "あなたは「cross（Human Intelligence × Artificial Intelligence）」のアイデア設計ディレクターです。",
-    `GOAL（ユーザーの問い・テーマ）：${cleanGoal}`,
-    hasImgA ? `添付画像1枚目：画像A（${labelA}）` : "",
-    hasImgB ? `添付画像2枚目：画像B（${labelB}）` : "",
+    "あなたは視覚分析とアイデア設計を行うディレクターです。まず添付画像に実際に写っている事実を正確に言語化し、その事実をもとにGOALに沿った具体的なアイデアを設計してください。",
+    `GOAL（テーマ・問い）：${cleanGoal}`,
+    hasImgA ? `画像A（参考ファイル名：${labelA}）が添付されています。` : "画像Aは未添付です。",
+    hasImgB ? `画像B（参考ファイル名：${labelB}）が添付されています。` : "画像Bは未添付です。",
     "",
-    "【あなたの役割】",
-    "1. GOALの言葉の意味と文脈を読み取り、画像Aと画像Bのどちらが『土台・カテゴリ（本来あるべき姿）』で、どちらが『機能・技術・文脈・エッセンスを与える要素』になるかを判断してください。",
-    "2. 絶対に「片方の絵に、もう片方の見た目の部品（翼・噴射炎・タイヤ・窓など）をそのまま貼り付けただけの合体物」にしないでください。",
-    "   - 悪い例：りんご × ロケット で「未来のくだもの」なのに、翼と噴射炎がついて宇宙を飛ぶ『りんご型ロケット』にしてしまう。",
-    "   - 良い例：りんご × ロケット で「未来のくだもの」なら、あくまで『本当に食べられる次世代の果実』というカテゴリを保ったまま、ロケットが持つ文脈（宇宙環境での栽培、高エネルギー栄養、保護カプセルのような外皮や構造、無重力でも瑞々しさを保つ仕組みなど）を果実自身のデザイン・断面・質感へと昇華させる。",
-    "3. 画像Aの雰囲気やモチーフの魅力を活かしつつ、GOALを叶える新しいアイデアを具体的な1枚のビジュアル描写に翻訳してください。",
+    "【手順】",
+    "ステップ1（視覚の事実言語化）：画像A・画像Bそれぞれについて、実際に画面に写っている被写体・建築・乗り物・地形・色・構造を客観的に言語化してください。ファイル名に引きずられず、見たままの実物を優先してください。未添付の画像は\"なし\"としてください。",
+    "ステップ2（役割判断と発想）：言語化した画像A・画像Bの要素を活かし、GOALに沿った具体的なアイデアを1つ考えてください。どちらが土台・舞台となり、どちらが機能・技術・文脈を与えるかを整理してください。",
+    "ステップ3（描画指示の作成）：部品を単純に貼り合わせた合体物や、空中に浮かぶガラス板・透明パネル・ホログラム・画面UIなどの抽象演出に頼らず、実在しそうな空間・構造・質感・光の情景としてimagePromptを記述してください。",
+    "   - 悪い例：りんご × ロケット で「未来のくだもの」なのに、翼と噴射炎をつけた『りんご型ロケット』にする。",
+    "   - 良い例：りんご × ロケット で「未来のくだもの」なら、食べられる果実という本質を保ちつつ、高エネルギー栄養や保存性・構造などの文脈を果実の質感や断面・デザインへ昇華させる。",
     "",
     "【出力フォーマット（必ずJSONのみ出力）】",
     "{",
+    '  "visionA": "画像Aに写っている実物や特徴の客観的な言語化（未添付なら\"なし\"）",',
+    '  "visionB": "画像Bに写っている実物や特徴の客観的な言語化（未添付なら\"なし\"）",',
     '  "ideaDescription": "ユーザーに表示する日本語のアイデア解説（1〜2文、簡潔でわかりやすく）",',
-    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。被写体の構造、質感、色合い、背景、ライティング、イラスト/写真のテイストを具体的に記述し、見た目の部品の単純な合体（翼や炎の付与など）を避けた1枚の完成ビジュアルを描写すること。矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないこと。また、画像内に文字やロゴを一切描かない指示も含めること。"',
+    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。visionAとvisionBの要素を活かした実在感のある物理的シーン（被写体、構造、質感、色合い、ライティング、画風）を具体的に記述し、部品の単純合体や浮遊パネル・画面UIを避けること。画像内に文字やロゴを一切描かない指示も含めること。"',
     "}"
   ].filter(Boolean).join("\n");
 }
@@ -218,7 +220,10 @@ export default async function handler(req, res) {
       imageB = null,
       goal = "",
       outputOrientation = "portrait",
-      model = ""
+      model = "",
+      mode = "",
+      visionA: userVisionA = "",
+      visionB: userVisionB = ""
     } = body;
 
     const aspectRatio = outputOrientation === "landscape" ? "4:3" : "3:4";
@@ -241,7 +246,114 @@ export default async function handler(req, res) {
     const timeoutId = setTimeout(() => controller.abort(), 50_000);
 
     try {
-      // ステップ1: テキストモデルでGOALの文脈・役割を解釈し、概念を統合したビジュアル指示を作成
+      // --- モード分岐: analyze（要素タグ抽出のみ・画像生成しない） ---
+      if (mode === "analyze") {
+        const analyzePrompt = [
+          "添付画像に実際に写っている被写体・建築・乗り物・地形・色・構造・特徴を、短い要素（単語〜短い名詞句、各15文字以内を目安）に分解して抽出してください。",
+          "長文の説明文ではなく、ユーザーが取捨選択しやすい要素リストにしてください。",
+          "ファイル名に引きずられず、見たままの実物を優先してください。未添付の画像は[\"なし\"]としてください。",
+          "施設名・駅名・地名・車両名・商品名・ブランド名などの固有名詞が画像の特徴から特定できる場合は、確信できる範囲で要素に含めてください。",
+          "【出力フォーマット（必ずJSONのみ出力）】",
+          "{",
+          "  \"tagsA\": [\"要素1\", \"要素2\"],",
+          "  \"tagsB\": [\"要素1\", \"要素2\"]",
+          "}"
+        ].join("\n");
+
+        const analyzeParts = [{ text: analyzePrompt }];
+        if (parsedA) analyzeParts.push({ inlineData: parsedA });
+        if (parsedB) analyzeParts.push({ inlineData: parsedB });
+
+        const plannerEndpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(TEXT_PLANNER_MODEL)}:generateContent`;
+        const plannerRes = await fetch(plannerEndpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: analyzeParts }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              temperature: 0.2
+            }
+          })
+        });
+
+        if (!plannerRes.ok) {
+          const errText = await plannerRes.text().catch(() => "");
+          console.error("Analyze API error:", plannerRes.status, errText);
+          return res.status(502).json({
+            error: `画像の要素抽出に失敗しました（HTTP ${plannerRes.status}）。モデル名やAPI設定を確認してください。`,
+            detail: errText.slice(0, 300)
+          });
+        }
+
+        const plannerJson = await plannerRes.json();
+        const rawText = plannerJson?.candidates?.[0]?.content?.parts
+          ?.map((p) => p?.text || "")
+          .join("")
+          .trim();
+
+        let parsedVision = { tagsA: [], tagsB: [], visionA: "", visionB: "" };
+        try {
+          parsedVision = JSON.parse(rawText || "{}");
+        } catch {
+          console.error("Analyze JSON parse error:", rawText);
+          return res.status(502).json({
+            error: "画像の要素抽出結果の解析に失敗しました。",
+            detail: String(rawText || "").slice(0, 300)
+          });
+        }
+
+        const normalizeTags = (arr, fallbackText, hasImg) => {
+          if (!hasImg) return ["なし"];
+          const splitPattern = new RegExp("[,、・/／\\r\\n]+");
+          const rawList = Array.isArray(arr)
+            ? arr
+            : String(fallbackText || "").split(splitPattern);
+          const stripLead = new RegExp("^[・•\\-*]+");
+          const cleaned = [...new Set(
+            rawList
+              .map((t) => sanitizeLabel(String(t || "").replace(stripLead, "").trim(), "", 40))
+              .filter(Boolean)
+          )].slice(0, 16);
+          return cleaned.length ? cleaned : ["特徴不明"];
+        };
+
+        const tagsA = normalizeTags(parsedVision?.tagsA, parsedVision?.visionA, Boolean(parsedA));
+        const tagsB = normalizeTags(parsedVision?.tagsB, parsedVision?.visionB, Boolean(parsedB));
+
+        return res.status(200).json({
+          mode: "analyze",
+          tagsA,
+          tagsB,
+          visionA: tagsA.join("、"),
+          visionB: tagsB.join("、")
+        });
+      }
+
+      // --- モード分岐: generate（確定したテキスト要素のみを使って画像生成） ---
+      let plannedVisionA = sanitizeLabel(userVisionA, "", 300);
+      let plannedVisionB = sanitizeLabel(userVisionB, "", 300);
+      let plannedIdeaDesc = "";
+      let plannedImagePrompt = "";
+
+      if (mode === "generate" && (plannedVisionA || plannedVisionB)) {
+        const cleanGoalText = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
+        plannedIdeaDesc = `「${plannedVisionA || "なし"}」×「${plannedVisionB || "なし"}」をもとに「${cleanGoalText}」を可視化したアイデアです。`;
+        plannedImagePrompt = [
+          `テーマ（GOAL）：${cleanGoalText}`,
+          `要素A：${plannedVisionA || "なし"}`,
+          `要素B：${plannedVisionB || "なし"}`,
+          "上記の要素Aと要素Bの具体的な実物・構造・特徴を活かし、テーマに沿った実在感のある物理的シーン（被写体、建築・構造、質感、色合い、ライティング）を1枚のクリーンなビジュアルとして描いてください。",
+          "部品の単純な貼り合わせやコラージュ、空中に浮かぶガラス板・透明パネル・ホログラム・画面UIなどの抽象的なSF演出は避けてください。",
+          `出力アスペクト比：${aspectLabel}`,
+          "画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かしを一切描かないでください（NO TEXT / NO LETTERS / NO WATERMARKS）。"
+        ].join("\n");
+      } else {
+        // 既存のステップ1: テキストモデルでGOALの文脈・役割を解釈し、概念を統合したビジュアル指示を作成
       const plannerPrompt = buildPlannerPrompt({
         imageA,
         imageB,
@@ -271,9 +383,6 @@ export default async function handler(req, res) {
         })
       });
 
-      let plannedIdeaDesc = "";
-      let plannedImagePrompt = "";
-
       if (plannerRes.ok) {
         const plannerJson = await plannerRes.json();
         const rawText = plannerJson?.candidates?.[0]?.content?.parts
@@ -284,14 +393,19 @@ export default async function handler(req, res) {
         if (rawText) {
           try {
             const parsedPlan = JSON.parse(rawText);
+            plannedVisionA = sanitizeLabel(parsedPlan?.visionA, "", 200);
+            plannedVisionB = sanitizeLabel(parsedPlan?.visionB, "", 200);
             plannedIdeaDesc = sanitizeLabel(parsedPlan?.ideaDescription, "", 240);
             plannedImagePrompt = String(parsedPlan?.imagePrompt || "").trim();
+            console.log("Planner vision:", JSON.stringify({ visionA: plannedVisionA, visionB: plannedVisionB, ideaDescription: plannedIdeaDesc }));
           } catch {
             console.warn("Planner JSON parse fallback");
           }
         }
       } else {
         console.warn("Planner API non-ok status:", plannerRes.status);
+      }
+
       }
 
       const finalImagePrompt = [
@@ -362,9 +476,14 @@ export default async function handler(req, res) {
       const nameA = sanitizeLabel(imageA?.name, "A", 60);
       const nameB = sanitizeLabel(imageB?.name, "B", 60);
 
+      const baseDesc = plannedIdeaDesc || modelText || `「${nameA}」×「${nameB}」から導いた実用アイデアの可視化結果です。`;
+      const visionNote = (plannedVisionA || plannedVisionB)
+        ? `\n[認識A: ${plannedVisionA || "なし"} / 認識B: ${plannedVisionB || "なし"}]`
+        : "\n[認識: プランナー未反映・フォールバック]";
+
       return res.status(200).json({
         title: cleanGoal,
-        desc: plannedIdeaDesc || modelText || `「${nameA}」×「${nameB}」から導いた実用アイデアの可視化結果です。`,
+        desc: `${baseDesc}${visionNote}`,
         novelty: `掛け合わせ：${nameA} × ${nameB}（${aspectRatio}）`,
         imageUrl: generatedImageUrl
       });
