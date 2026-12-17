@@ -132,27 +132,28 @@ function sanitizeLabel(value, fallback, maxLen = 60) {
 
 function buildPlannerPrompt({ imageA, imageB, goal, hasImgA, hasImgB }) {
   const cleanGoal = sanitizeLabel(goal, "新しい実用アイデアを生み出す", 120);
-  const labelA = sanitizeLabel(imageA?.name, "Image A", 60);
-  const labelB = sanitizeLabel(imageB?.name, "Image B", 60);
+  const labelA = sanitizeLabel(imageA?.name, "未指定", 60);
+  const labelB = sanitizeLabel(imageB?.name, "未指定", 60);
 
   return [
-    "あなたは「cross（Human Intelligence × Artificial Intelligence）」のアイデア設計ディレクターです。",
-    `GOAL（ユーザーの問い・テーマ）：${cleanGoal}`,
-    hasImgA ? `添付画像1枚目：画像A（${labelA}）` : "",
-    hasImgB ? `添付画像2枚目：画像B（${labelB}）` : "",
+    "あなたは視覚分析とアイデア設計を行うディレクターです。まず添付画像に実際に写っている事実を正確に言語化し、その事実をもとにGOALに沿った具体的なアイデアを設計してください。",
+    `GOAL（テーマ・問い）：${cleanGoal}`,
+    hasImgA ? `画像A（参考ファイル名：${labelA}）が添付されています。` : "画像Aは未添付です。",
+    hasImgB ? `画像B（参考ファイル名：${labelB}）が添付されています。` : "画像Bは未添付です。",
     "",
-    "【あなたの役割】",
-    "1. GOALの言葉の意味と文脈を読み取り、画像Aと画像Bのどちらが『土台・カテゴリ（本来あるべき姿）』で、どちらが『機能・技術・文脈・エッセンスを与える要素』になるかを判断してください。",
-    "2. 絶対に「片方の絵に、もう片方の見た目の部品（翼・噴射炎・タイヤ・窓など）をそのまま貼り付けただけの合体物」にしないでください。",
-    "   - 悪い例：りんご × ロケット で「未来のくだもの」なのに、翼と噴射炎がついて宇宙を飛ぶ『りんご型ロケット』にしてしまう。",
-    "   - 良い例：りんご × ロケット で「未来のくだもの」なら、あくまで『本当に食べられる次世代の果実』というカテゴリを保ったまま、ロケットが持つ文脈（宇宙環境での栽培、高エネルギー栄養、保護カプセルのような外皮や構造、無重力でも瑞々しさを保つ仕組みなど）を果実自身のデザイン・断面・質感へと昇華させる。",
-    "3. 画像Aの雰囲気やモチーフの魅力を活かしつつ、GOALを叶える新しいアイデアを具体的な1枚のビジュアル描写に翻訳してください。",
-    "4. ガラスの筒・シリンダー・カプセル・試験管・水槽・ショーケース・浮遊ホログラム・抽象的な発光オブジェは使わず、実在しそうな物理的な空間・製品・情景として描写してください。",
+    "【手順】",
+    "ステップ1（視覚の事実言語化）：画像A・画像Bそれぞれについて、実際に画面に写っている被写体・建築・乗り物・地形・色・構造を客観的に言語化してください。ファイル名に引きずられず、見たままの実物を優先してください。未添付の画像は\"なし\"としてください。",
+    "ステップ2（役割判断と発想）：言語化した画像A・画像Bの要素を活かし、GOALに沿った具体的なアイデアを1つ考えてください。どちらが土台・舞台となり、どちらが機能・技術・文脈を与えるかを整理してください。",
+    "ステップ3（描画指示の作成）：部品を単純に貼り合わせた合体物や、空中に浮かぶガラス板・透明パネル・ホログラム・画面UIなどの抽象演出に頼らず、実在しそうな空間・構造・質感・光の情景としてimagePromptを記述してください。",
+    "   - 悪い例：りんご × ロケット で「未来のくだもの」なのに、翼と噴射炎をつけた『りんご型ロケット』にする。",
+    "   - 良い例：りんご × ロケット で「未来のくだもの」なら、食べられる果実という本質を保ちつつ、高エネルギー栄養や保存性・構造などの文脈を果実の質感や断面・デザインへ昇華させる。",
     "",
     "【出力フォーマット（必ずJSONのみ出力）】",
     "{",
+    '  "visionA": "画像Aに写っている実物や特徴の客観的な言語化（未添付なら\"なし\"）",',
+    '  "visionB": "画像Bに写っている実物や特徴の客観的な言語化（未添付なら\"なし\"）",',
     '  "ideaDescription": "ユーザーに表示する日本語のアイデア解説（1〜2文、簡潔でわかりやすく）",',
-    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。被写体の構造、質感、色合い、背景、ライティング、イラスト/写真のテイストを具体的に記述し、見た目の部品の単純な合体（翼や炎の付与など）を避けた1枚の完成ビジュアルを描写すること。矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないこと。ガラスの筒・カプセル・浮遊ホログラム等の抽象UI演出は避け、画像内に文字やロゴを一切描かない指示も含めること。"',
+    '  "imagePrompt": "画像生成AIに渡す具体的なビジュアル描写。visionAとvisionBの要素を活かした実在感のある物理的シーン（被写体、構造、質感、色合い、ライティング、画風）を具体的に記述し、部品の単純合体や浮遊パネル・画面UIを避けること。画像内に文字やロゴを一切描かない指示も含めること。"',
     "}"
   ].filter(Boolean).join("\n");
 }
@@ -285,8 +286,11 @@ export default async function handler(req, res) {
         if (rawText) {
           try {
             const parsedPlan = JSON.parse(rawText);
+            const visionA = sanitizeLabel(parsedPlan?.visionA, "", 200);
+            const visionB = sanitizeLabel(parsedPlan?.visionB, "", 200);
             plannedIdeaDesc = sanitizeLabel(parsedPlan?.ideaDescription, "", 240);
             plannedImagePrompt = String(parsedPlan?.imagePrompt || "").trim();
+            console.log("Planner vision:", JSON.stringify({ visionA, visionB, ideaDescription: plannedIdeaDesc }));
           } catch {
             console.warn("Planner JSON parse fallback");
           }
