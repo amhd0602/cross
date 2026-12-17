@@ -2093,46 +2093,114 @@
           err.status = res.status;
           throw err;
         }
+        const toList = (tags, fallback) => {
+          if (Array.isArray(tags) && tags.length) return tags.map((x) => String(x || "").trim()).filter(Boolean);
+          return String(fallback || "").split(/[,、・/／]+/).map((x) => x.trim()).filter(Boolean);
+        };
         return {
-          visionA: data?.visionA || "",
-          visionB: data?.visionB || ""
+          tagsA: toList(data?.tagsA, data?.visionA),
+          tagsB: toList(data?.tagsB, data?.visionB)
         };
       } finally {
         clearTimeout(timeoutId);
       }
     }
 
-    function openVisionConfirmModal(visionA, visionB) {
+    function openVisionConfirmModal(tagsA = [], tagsB = []) {
       return new Promise((resolve) => {
         const modal = document.getElementById("visionConfirmModal");
-        const inputA = document.getElementById("visionInputA");
-        const inputB = document.getElementById("visionInputB");
+        const tagsContainerA = document.getElementById("visionTagsA");
+        const tagsContainerB = document.getElementById("visionTagsB");
+        const addInputA = document.getElementById("visionAddInputA");
+        const addInputB = document.getElementById("visionAddInputB");
+        const addBtnA = document.getElementById("visionAddBtnA");
+        const addBtnB = document.getElementById("visionAddBtnB");
         const okBtn = document.getElementById("visionOkBtn");
         const cancelBtn = document.getElementById("visionCancelBtn");
 
-        if (!modal || !inputA || !inputB || !okBtn || !cancelBtn) {
-          resolve({ confirmed: true, visionA, visionB });
+        if (!modal || !tagsContainerA || !tagsContainerB || !okBtn || !cancelBtn) {
+          resolve({ confirmed: true, visionA: tagsA.join("、"), visionB: tagsB.join("、") });
           return;
         }
 
-        inputA.value = visionA || "";
-        inputB.value = visionB || "";
+        const itemsA = (tagsA.length ? tagsA : ["なし"]).map((label) => ({ label, selected: label !== "なし" }));
+        const itemsB = (tagsB.length ? tagsB : ["なし"]).map((label) => ({ label, selected: label !== "なし" }));
+
+        const renderGroup = (container, items) => {
+          container.innerHTML = "";
+          items.forEach((item) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = (item.selected ? "✓ " : "＋ ") + item.label;
+            btn.style.padding = "6px 11px";
+            btn.style.borderRadius = "999px";
+            btn.style.fontSize = "12px";
+            btn.style.fontWeight = "600";
+            btn.style.cursor = "pointer";
+            btn.style.transition = "all 0.15s ease";
+            if (item.selected) {
+              btn.style.border = "1px solid rgba(56,189,248,0.8)";
+              btn.style.background = "rgba(37,99,235,0.28)";
+              btn.style.color = "#f8fafc";
+            } else {
+              btn.style.border = "1px solid rgba(148,163,184,0.35)";
+              btn.style.background = "rgba(15,23,42,0.55)";
+              btn.style.color = "#94a3b8";
+            }
+            btn.addEventListener("click", () => {
+              item.selected = !item.selected;
+              renderGroup(container, items);
+            });
+            container.appendChild(btn);
+          });
+        };
+
+        const addItem = (inputEl, container, items) => {
+          if (!inputEl) return;
+          const val = inputEl.value.trim();
+          if (!val) return;
+          const exists = items.find((x) => x.label === val);
+          if (exists) {
+            exists.selected = true;
+          } else {
+            items.push({ label: val, selected: true });
+          }
+          inputEl.value = "";
+          renderGroup(container, items);
+        };
+
+        if (addInputA) addInputA.value = "";
+        if (addInputB) addInputB.value = "";
+        renderGroup(tagsContainerA, itemsA);
+        renderGroup(tagsContainerB, itemsB);
         modal.style.display = "flex";
+
+        const onAddA = () => addItem(addInputA, tagsContainerA, itemsA);
+        const onAddB = () => addItem(addInputB, tagsContainerB, itemsB);
+        const onKeyA = (e) => { if (e.key === "Enter") { e.preventDefault(); onAddA(); } };
+        const onKeyB = (e) => { if (e.key === "Enter") { e.preventDefault(); onAddB(); } };
 
         const cleanup = () => {
           modal.style.display = "none";
           okBtn.removeEventListener("click", onOk);
           cancelBtn.removeEventListener("click", onCancel);
+          addBtnA?.removeEventListener("click", onAddA);
+          addBtnB?.removeEventListener("click", onAddB);
+          addInputA?.removeEventListener("keydown", onKeyA);
+          addInputB?.removeEventListener("keydown", onKeyB);
         };
+
         const onOk = () => {
-          const result = {
-            confirmed: true,
-            visionA: inputA.value.trim(),
-            visionB: inputB.value.trim()
-          };
+          const selectedA = itemsA.filter((x) => x.selected).map((x) => x.label);
+          const selectedB = itemsB.filter((x) => x.selected).map((x) => x.label);
           cleanup();
-          resolve(result);
+          resolve({
+            confirmed: true,
+            visionA: selectedA.join("、"),
+            visionB: selectedB.join("、")
+          });
         };
+
         const onCancel = () => {
           cleanup();
           resolve({ confirmed: false, visionA: "", visionB: "" });
@@ -2140,6 +2208,10 @@
 
         okBtn.addEventListener("click", onOk);
         cancelBtn.addEventListener("click", onCancel);
+        addBtnA?.addEventListener("click", onAddA);
+        addBtnB?.addEventListener("click", onAddB);
+        addInputA?.addEventListener("keydown", onKeyA);
+        addInputB?.addEventListener("keydown", onKeyB);
       });
     }
 
@@ -2736,7 +2808,7 @@
         if (state.useLiveApi) {
           showToast("画像の内容を読み取っています…");
           const analysis = await requestImageAnalysis(state.imageA, state.imageB, rawGoal);
-          const decision = await openVisionConfirmModal(analysis.visionA, analysis.visionB);
+          const decision = await openVisionConfirmModal(analysis.tagsA, analysis.tagsB);
           if (!decision.confirmed) {
             state.credits += 1;
             updateCreditUI();
@@ -3347,25 +3419,35 @@
     initApp();
   </script>
 
-  <!-- 画像認識結果の確認・編集モーダル -->
+  <!-- 画像認識結果の確認・編集モーダル（タグ選択＋要素追加） -->
   <div id="visionConfirmModal" style="display:none; position:fixed; inset:0; z-index:9999; background:rgba(15,23,42,0.72); backdrop-filter:blur(6px); align-items:center; justify-content:center; padding:16px;">
-    <div style="width:100%; max-width:520px; background:#0f172a; color:#f8fafc; border:1px solid rgba(148,163,184,0.28); border-radius:18px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,0.45); font-family:inherit;">
-      <h3 style="margin:0 0 8px; font-size:17px; font-weight:700;">画像認識結果の確認</h3>
-      <p style="margin:0 0 14px; font-size:13px; color:#cbd5e1; line-height:1.5;">AIが読み取った各画像の内容です。問題なければ「OK（画像を生成）」を押してください。違っていれば直接テキストを修正できます。</p>
-      <div style="margin-bottom:12px;">
-        <label for="visionInputA" style="display:block; font-size:12px; font-weight:600; color:#93c5fd; margin-bottom:4px;">画像Aの要素</label>
-        <textarea id="visionInputA" rows="3" style="width:100%; box-sizing:border-box; border-radius:10px; border:1px solid rgba(148,163,184,0.35); background:#1e293b; color:#f8fafc; padding:10px; font-size:13px; line-height:1.45; resize:vertical;"></textarea>
+    <div style="width:100%; max-width:560px; max-height:88vh; overflow-y:auto; background:#0f172a; color:#f8fafc; border:1px solid rgba(148,163,184,0.28); border-radius:18px; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,0.45); font-family:inherit;">
+      <h3 style="margin:0 0 8px; font-size:17px; font-weight:700;">抽出要素の確認・取捨選択</h3>
+      <p style="margin:0 0 14px; font-size:13px; color:#cbd5e1; line-height:1.5;">使いたい要素をクリックして ON/OFF を切り替え、必要な要素を追加してから「OK（画像を生成）」を押してください。</p>
+
+      <div style="margin-bottom:14px; padding:12px; border-radius:12px; background:#1e293b; border:1px solid rgba(148,163,184,0.2);">
+        <div style="font-size:12px; font-weight:700; color:#93c5fd; margin-bottom:8px;">画像Aの要素（クリックでON/OFF）</div>
+        <div id="visionTagsA" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="visionAddInputA" placeholder="画像Aに要素を追加（例：雪景色）" style="flex:1; min-width:0; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:#0f172a; color:#f8fafc; padding:8px 10px; font-size:12px;" />
+          <button type="button" id="visionAddBtnA" style="padding:8px 12px; border-radius:8px; border:none; background:#2563eb; color:#fff; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">＋ 追加</button>
+        </div>
       </div>
-      <div style="margin-bottom:16px;">
-        <label for="visionInputB" style="display:block; font-size:12px; font-weight:600; color:#86efac; margin-bottom:4px;">画像Bの要素</label>
-        <textarea id="visionInputB" rows="3" style="width:100%; box-sizing:border-box; border-radius:10px; border:1px solid rgba(148,163,184,0.35); background:#1e293b; color:#f8fafc; padding:10px; font-size:13px; line-height:1.45; resize:vertical;"></textarea>
+
+      <div style="margin-bottom:16px; padding:12px; border-radius:12px; background:#1e293b; border:1px solid rgba(148,163,184,0.2);">
+        <div style="font-size:12px; font-weight:700; color:#86efac; margin-bottom:8px;">画像Bの要素（クリックでON/OFF）</div>
+        <div id="visionTagsB" style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="visionAddInputB" placeholder="画像Bに要素を追加（例：次世代車両）" style="flex:1; min-width:0; border-radius:8px; border:1px solid rgba(148,163,184,0.35); background:#0f172a; color:#f8fafc; padding:8px 10px; font-size:12px;" />
+          <button type="button" id="visionAddBtnB" style="padding:8px 12px; border-radius:8px; border:none; background:#059669; color:#fff; font-size:12px; font-weight:700; cursor:pointer; white-space:nowrap;">＋ 追加</button>
+        </div>
       </div>
+
       <div style="display:flex; gap:10px; justify-content:flex-end;">
         <button type="button" id="visionCancelBtn" style="padding:10px 16px; border-radius:10px; border:1px solid rgba(148,163,184,0.35); background:transparent; color:#e2e8f0; font-size:13px; font-weight:600; cursor:pointer;">キャンセル</button>
         <button type="button" id="visionOkBtn" style="padding:10px 18px; border-radius:10px; border:none; background:linear-gradient(135deg,#2563eb,#10b981); color:#fff; font-size:13px; font-weight:700; cursor:pointer;">OK（画像を生成）</button>
       </div>
     </div>
   </div>
-
 </body>
 </html>

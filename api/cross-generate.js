@@ -246,16 +246,17 @@ export default async function handler(req, res) {
     const timeoutId = setTimeout(() => controller.abort(), 50_000);
 
     try {
-      // --- モード分岐: analyze（画像言語化のみ・画像生成しない） ---
+      // --- モード分岐: analyze（要素タグ抽出のみ・画像生成しない） ---
       if (mode === "analyze") {
         const analyzePrompt = [
-          "添付画像に実際に写っている被写体・建築・乗り物・地形・色・構造を客観的・具体的に言語化してください。",
-          "ファイル名に引きずられず、見たままの実物を優先してください。未添付の画像は\"なし\"としてください。",
-          "施設名・駅名・地名・車両名・商品名・ブランド名などの固有名詞が画像の特徴から特定できる場合は、確信できる範囲でその固有名詞も明記してください。",
+          "添付画像に実際に写っている被写体・建築・乗り物・地形・色・構造・特徴を、短い要素（単語〜短い名詞句、各15文字以内を目安）に分解して抽出してください。",
+          "長文の説明文ではなく、ユーザーが取捨選択しやすい要素リストにしてください。",
+          "ファイル名に引きずられず、見たままの実物を優先してください。未添付の画像は[\"なし\"]としてください。",
+          "施設名・駅名・地名・車両名・商品名・ブランド名などの固有名詞が画像の特徴から特定できる場合は、確信できる範囲で要素に含めてください。",
           "【出力フォーマット（必ずJSONのみ出力）】",
           "{",
-          "  \"visionA\": \"画像Aに写っている実物や特徴の客観的な言語化（未添付なら\\\"なし\\\"）\",",
-          "  \"visionB\": \"画像Bに写っている実物や特徴の客観的な言語化（未添付なら\\\"なし\\\"）\"",
+          "  \"tagsA\": [\"要素1\", \"要素2\"],",
+          "  \"tagsB\": [\"要素1\", \"要素2\"]",
           "}"
         ].join("\n");
 
@@ -284,7 +285,7 @@ export default async function handler(req, res) {
           const errText = await plannerRes.text().catch(() => "");
           console.error("Analyze API error:", plannerRes.status, errText);
           return res.status(502).json({
-            error: `画像の言語化に失敗しました（HTTP ${plannerRes.status}）。モデル名やAPI設定を確認してください。`,
+            error: `画像の要素抽出に失敗しました（HTTP ${plannerRes.status}）。モデル名やAPI設定を確認してください。`,
             detail: errText.slice(0, 300)
           });
         }
@@ -295,21 +296,41 @@ export default async function handler(req, res) {
           .join("")
           .trim();
 
-        let parsedVision = { visionA: "", visionB: "" };
+        let parsedVision = { tagsA: [], tagsB: [], visionA: "", visionB: "" };
         try {
           parsedVision = JSON.parse(rawText || "{}");
         } catch {
           console.error("Analyze JSON parse error:", rawText);
           return res.status(502).json({
-            error: "画像の言語化結果の解析に失敗しました。",
+            error: "画像の要素抽出結果の解析に失敗しました。",
             detail: String(rawText || "").slice(0, 300)
           });
         }
 
+        const normalizeTags = (arr, fallbackText, hasImg) => {
+          if (!hasImg) return ["なし"];
+          const splitPattern = new RegExp("[,、・/／\\r\\n]+");
+          const rawList = Array.isArray(arr)
+            ? arr
+            : String(fallbackText || "").split(splitPattern);
+          const stripLead = new RegExp("^[・•\\-*]+");
+          const cleaned = [...new Set(
+            rawList
+              .map((t) => sanitizeLabel(String(t || "").replace(stripLead, "").trim(), "", 40))
+              .filter(Boolean)
+          )].slice(0, 16);
+          return cleaned.length ? cleaned : ["特徴不明"];
+        };
+
+        const tagsA = normalizeTags(parsedVision?.tagsA, parsedVision?.visionA, Boolean(parsedA));
+        const tagsB = normalizeTags(parsedVision?.tagsB, parsedVision?.visionB, Boolean(parsedB));
+
         return res.status(200).json({
           mode: "analyze",
-          visionA: sanitizeLabel(parsedVision?.visionA, "なし", 300),
-          visionB: sanitizeLabel(parsedVision?.visionB, "なし", 300)
+          tagsA,
+          tagsB,
+          visionA: tagsA.join("、"),
+          visionB: tagsB.join("、")
         });
       }
 
