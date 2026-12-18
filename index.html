@@ -3845,5 +3845,248 @@
 })();
 /* __CROSS_ANALYZING_JS_END__ */
 </script>
+
+<style id="cross-clear-elements-style">
+.cross-clear-elements-btn {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 8px;
+  margin-bottom: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  background: rgba(15, 23, 42, 0.75);
+  color: #e2e8f0;
+  font-size: 12px;
+  cursor: pointer;
+}
+.cross-clear-elements-btn:hover:not(:disabled) {
+  border-color: rgba(148, 163, 184, 0.8);
+  background: rgba(30, 41, 59, 0.95);
+}
+.cross-clear-elements-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+</style>
+
+<script id="cross-clear-elements-script">
+(() => {
+  const BTN_CLASS = 'cross-clear-elements-btn';
+  const state = {
+    A: { snapshot: null, mode: 'clear', lockUntil: 0 },
+    B: { snapshot: null, mode: 'clear', lockUntil: 0 },
+  };
+  let rafId = null;
+  let busy = false;
+  let observer = null;
+
+  const hideInputHelpTrigger = () => {
+    const candidates = [...document.querySelectorAll('button, a, [role="button"]')];
+    candidates.forEach((el) => {
+      const text = (el.textContent || '').replace(/s+/g, ' ').trim();
+      if (text.includes('入力方法がわからない')) {
+        const target = el.closest('[data-hide-help]') || el;
+        target.style.display = 'none';
+        target.setAttribute('aria-hidden', 'true');
+      }
+    });
+  };
+
+  const findModal = () => {
+    const addInput = [...document.querySelectorAll('input')].find((el) =>
+      (el.placeholder || '').includes('要素を追加')
+    );
+    if (!addInput) return null;
+    let cur = addInput.parentElement;
+    for (let i = 0; i < 10 && cur; i += 1) {
+      if ((cur.textContent || '').includes('抽出要素の確認・取捨選択')) return cur;
+      cur = cur.parentElement;
+    }
+    return null;
+  };
+
+  const normalizeText = (text) =>
+    (text || '')
+      .replace(/^s*[✓✔＋+]s*/, '')
+      .replace(/s+/g, ' ')
+      .trim();
+
+  const isChipChecked = (btn) => {
+    const t = (btn.textContent || '').trim();
+    if (t.startsWith('✓') || t.startsWith('✔')) return true;
+    if (btn.getAttribute('aria-pressed') === 'true') return true;
+    if (btn.dataset.checked === 'true' || btn.dataset.selected === 'true') return true;
+    const cls = typeof btn.className === 'string' ? btn.className : '';
+    if (/(active|selected|checked)/.test(cls) && !t.startsWith('＋') && !t.startsWith('+')) {
+      return true;
+    }
+    return false;
+  };
+
+  const isNonChipButton = (btn) => {
+    if (btn.classList.contains(BTN_CLASS)) return true;
+    const t = (btn.textContent || '').trim();
+    if (!t) return true;
+    return (
+      t.startsWith('+ 追加') ||
+      t.startsWith('＋ 追加') ||
+      t === 'キャンセル' ||
+      t.includes('OK') ||
+      t === 'すべて外す' ||
+      t === '元に戻す'
+    );
+  };
+
+  const getChipButtons = (section) =>
+    [...section.querySelectorAll('button')].filter((b) => !isNonChipButton(b));
+
+  const findSections = (modal) => {
+    const addInputs = [...modal.querySelectorAll('input')].filter((el) =>
+      (el.placeholder || '').includes('要素を追加')
+    );
+    const result = [];
+    addInputs.forEach((input, idx) => {
+      const ph = input.placeholder || '';
+      const key = ph.includes('画像B') || idx === 1 ? 'B' : 'A';
+      let section = input.parentElement;
+      for (let i = 0; i < 6 && section && section !== modal; i += 1) {
+        const chips = getChipButtons(section);
+        if (chips.length > 0) {
+          result.push({ key, section, input });
+          break;
+        }
+        section = section.parentElement;
+      }
+    });
+    return result;
+  };
+
+  const fireClick = (el) => {
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  };
+
+  const applyBtnUI = (btn, key, checkedCount) => {
+    const st = state[key];
+    if (st.mode === 'restore' && Array.isArray(st.snapshot) && st.snapshot.length > 0) {
+      btn.textContent = '元に戻す';
+      btn.disabled = false;
+    } else {
+      st.mode = 'clear';
+      btn.textContent = 'すべて外す';
+      btn.disabled = checkedCount === 0;
+    }
+  };
+
+  const sync = () => {
+    rafId = null;
+    if (busy) return;
+    busy = true;
+    if (observer) observer.disconnect();
+
+    try {
+      hideInputHelpTrigger();
+
+      const modal = findModal();
+      if (!modal) return;
+
+      const now = Date.now();
+      findSections(modal).forEach(({ key, section, input }) => {
+        const chips = getChipButtons(section);
+        if (chips.length === 0) return;
+
+        const anchor = input.closest('form, .flex, div') || input;
+        if (!anchor || !anchor.parentElement) return;
+
+        let btn = section.querySelector('button.' + BTN_CLASS + '[data-key="' + key + '"]');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = BTN_CLASS;
+          btn.dataset.key = key;
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const st = state[key];
+            const currentModal = findModal() || modal;
+            const sec = findSections(currentModal).find((s) => s.key === key)?.section || section;
+            const currentChips = getChipButtons(sec);
+
+            if (st.mode === 'restore' && Array.isArray(st.snapshot) && st.snapshot.length > 0) {
+              const counts = new Map();
+              st.snapshot.forEach((label) => counts.set(label, (counts.get(label) || 0) + 1));
+
+              const targets = [];
+              currentChips.forEach((chip) => {
+                const label = normalizeText(chip.textContent);
+                const left = counts.get(label) || 0;
+                if (left > 0 && !isChipChecked(chip)) {
+                  targets.push(chip);
+                  counts.set(label, left - 1);
+                }
+              });
+
+              st.lockUntil = Date.now() + 500;
+              targets.forEach(fireClick);
+
+              setTimeout(() => {
+                st.snapshot = null;
+                st.mode = 'clear';
+                schedule();
+              }, 160);
+            } else {
+              const checked = currentChips.filter(isChipChecked);
+              const targets = checked.length > 0 ? checked : currentChips;
+              if (targets.length === 0) return;
+
+              st.snapshot = targets.map((chip) => normalizeText(chip.textContent));
+              st.mode = 'restore';
+              st.lockUntil = Date.now() + 500;
+              btn.textContent = '元に戻す';
+              btn.disabled = false;
+
+              targets.forEach(fireClick);
+              setTimeout(schedule, 160);
+            }
+          });
+          anchor.parentElement.insertBefore(btn, anchor);
+        }
+
+        const checkedCount = chips.filter(isChipChecked).length;
+        if (now < state[key].lockUntil) {
+          applyBtnUI(btn, key, checkedCount);
+          return;
+        }
+        applyBtnUI(btn, key, checkedCount);
+      });
+    } finally {
+      busy = false;
+      if (observer && document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
+      }
+    }
+  };
+
+  const schedule = () => {
+    if (rafId !== null) return;
+    rafId = requestAnimationFrame(sync);
+  };
+
+  observer = new MutationObserver((mutations) => {
+    if (busy) return;
+    const onlyOurBtn = mutations.every((m) =>
+      [...m.addedNodes].every((n) => n.nodeType === 1 && n.classList?.contains(BTN_CLASS))
+    );
+    if (onlyOurBtn) return;
+    schedule();
+  });
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+  schedule();
+})();
+</script>
 </body>
 </html>
