@@ -1423,6 +1423,32 @@
   .cross-progress-fill { transition: none; }
 }
 /* __CROSS_ANALYZING_CSS_END__ */
+/* __CROSS_CLEAR_ELEMENTS_CSS_START__ */
+.cross-clear-elements-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.55);
+  color: #cbd5e1;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.cross-clear-elements-btn:hover {
+  background: rgba(30, 41, 59, 0.9);
+  border-color: rgba(148, 163, 184, 0.6);
+  color: #f8fafc;
+}
+.cross-clear-elements-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* __CROSS_CLEAR_ELEMENTS_CSS_END__ */
 </style>
 </head>
 <body>
@@ -3844,6 +3870,132 @@
   }
 })();
 /* __CROSS_ANALYZING_JS_END__ */
+</script>
+<script>
+<script>
+/* __CROSS_CLEAR_ELEMENTS_JS_START__ */
+(() => {
+  const BTN_CLASS = 'cross-clear-elements-btn';
+
+  const findModalRoot = () => {
+    const headings = [...document.querySelectorAll('h1, h2, h3, h4, div, p, span')];
+    const titleEl = headings.find((el) =>
+      (el.textContent || '').trim() === '抽出要素の確認・取捨選択'
+    );
+    if (!titleEl) return null;
+    let cur = titleEl;
+    for (let i = 0; i < 8 && cur; i += 1) {
+      if (cur.querySelector('input[placeholder*="画像Aに要素を追加"]') &&
+          cur.querySelector('input[placeholder*="画像Bに要素を追加"]')) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return titleEl.parentElement;
+  };
+
+  const findSectionCard = (modalRoot, labelText) => {
+    const input = modalRoot.querySelector(`input[placeholder*="${labelText}に要素を追加"]`);
+    if (!input) return null;
+    let cur = input;
+    for (let i = 0; i < 6 && cur; i += 1) {
+      if ((cur.textContent || '').includes(`${labelText}の要素`) && cur !== modalRoot) {
+        return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return input.parentElement;
+  };
+
+  const isCheckedChip = (el) => {
+    const text = (el.textContent || '').trim();
+    if (!text.startsWith('✓')) return false;
+    if (el.closest('button.' + BTN_CLASS)) return false;
+    const ariaPressed = el.getAttribute('aria-pressed');
+    const ariaChecked = el.getAttribute('aria-checked');
+    if (ariaPressed === 'false' || ariaChecked === 'false') return false;
+    if (el.dataset.selected === 'false' || el.dataset.checked === 'false') return false;
+    return true;
+  };
+
+  const getChips = (card, addInput) => {
+    const candidates = [...card.querySelectorAll('button, [role="button"], .chip, .tag')];
+    return candidates.filter((el) => {
+      if (el.classList.contains(BTN_CLASS)) return false;
+      if (addInput && (el === addInput || el.contains(addInput))) return false;
+      const t = (el.textContent || '').trim();
+      if (!t || t.startsWith('+ 追加') || t === 'キャンセル' || t.includes('OK（画像を生成）')) {
+        return false;
+      }
+      return t.startsWith('✓') || el.getAttribute('aria-pressed') === 'true' || el.dataset.active === 'true';
+    });
+  };
+
+  const uncheckAllInCard = (card, addInput) => {
+    const chips = getChips(card, addInput);
+    chips.forEach((chip) => {
+      if (!isCheckedChip(chip)) return;
+      chip.click();
+      // もし click でチェックが外れない実装だった場合のフォールバック
+      if (isCheckedChip(chip)) {
+        chip.setAttribute('aria-pressed', 'false');
+        chip.setAttribute('aria-checked', 'false');
+        chip.dataset.selected = 'false';
+        chip.dataset.checked = 'false';
+        chip.classList.remove('active', 'selected', 'is-selected', 'checked', 'is-checked');
+        if (chip.firstChild && chip.firstChild.nodeType === Node.TEXT_NODE) {
+          chip.firstChild.textContent = chip.firstChild.textContent.replace(/^\s*✓\s*/, '');
+        }
+        chip.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+    });
+  };
+
+  const syncButtonState = (btn, card, addInput) => {
+    const hasChecked = getChips(card, addInput).some(isCheckedChip);
+    btn.disabled = !hasChecked;
+  };
+
+  const ensureButtons = () => {
+    const modalRoot = findModalRoot();
+    if (!modalRoot) return;
+
+    ['画像A', '画像B'].forEach((label, idx) => {
+      const card = findSectionCard(modalRoot, label);
+      if (!card) return;
+      const addInput = card.querySelector(`input[placeholder*="${label}に要素を追加"]`);
+      const anchor = addInput ? (addInput.closest('form, .row, .flex, div') || addInput) : null;
+      if (!anchor || !anchor.parentElement) return;
+
+      let btn = card.querySelector(`button.${BTN_CLASS}[data-target="${label}"]`);
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = BTN_CLASS;
+        btn.dataset.target = label;
+        btn.textContent = 'すべて外す';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          uncheckAllInCard(card, addInput);
+          syncButtonState(btn, card, addInput);
+        });
+        anchor.parentElement.insertBefore(btn, anchor);
+      }
+      syncButtonState(btn, card, addInput);
+    });
+  };
+
+  const observer = new MutationObserver(() => ensureButtons());
+  observer.observe(document.body, { childList: true, subtree: true });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureButtons);
+  } else {
+    ensureButtons();
+  }
+})();
+/* __CROSS_CLEAR_ELEMENTS_JS_END__ */
+</script>
 </script>
 </body>
 </html>
