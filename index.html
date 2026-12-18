@@ -4089,14 +4089,38 @@
 })();
 </script>
 
+
+<style id="cross-phase-label-style">
+[data-cross-phase="generating"] {
+  background-color: #e0f2fe !important;
+  border-color: #38bdf8 !important;
+  color: #0369a1 !important;
+}
+</style>
+
 <script id="cross-phase-label-script">
 (() => {
   const FLAG_KEY = '__crossGeneratingPhase';
   window[FLAG_KEY] = window[FLAG_KEY] || false;
 
-  const markGenerating = () => {
-    window[FLAG_KEY] = true;
-    syncLabels();
+  const paintGeneratingBar = (el) => {
+    const targets = [el];
+    let cur = el.parentElement;
+    for (let i = 0; i < 3 && cur && cur !== document.body; i += 1) {
+      const rect = cur.getBoundingClientRect();
+      if (rect.height > 0 && rect.height <= 120) {
+        targets.push(cur);
+      }
+      cur = cur.parentElement;
+    }
+    targets.forEach((node) => {
+      node.dataset.crossPhase = 'generating';
+      node.style.setProperty('background-color', '#e0f2fe', 'important');
+      node.style.setProperty('border-color', '#38bdf8', 'important');
+      if (node === el) {
+        node.style.setProperty('color', '#0369a1', 'important');
+      }
+    });
   };
 
   const syncLabels = () => {
@@ -4105,10 +4129,23 @@
     nodes.forEach((el) => {
       if (el.children.length > 0) return;
       const text = (el.textContent || '').trim();
-      if (text.includes('画像を分析')) {
-        el.textContent = text.replace(/画像を分析/g, '画像を生成');
+      if (text.includes('画像を分析') || text.includes('画像を生成')) {
+        const nextText = text
+          .replace(/画像を分析中/g, '画像を生成中')
+          .replace(/画像を分析/g, '画像を生成');
+        if (el.textContent !== nextText) {
+          el.textContent = nextText;
+        }
+        if (nextText.includes('生成')) {
+          paintGeneratingBar(el);
+        }
       }
     });
+  };
+
+  const markGenerating = () => {
+    window[FLAG_KEY] = true;
+    syncLabels();
   };
 
   document.addEventListener('click', (e) => {
