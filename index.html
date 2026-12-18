@@ -1344,9 +1344,10 @@
 .guide-pattern-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; }
 .guide-pattern-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .guide-pattern-cat { font-size: 11px; color: #64748b; }
-.guide-pattern-desc { font-size: 13px; color: #475569; margin: 4px 0 8px; }
-.guide-formula-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; color: #0f172a; }
-.guide-formula-op { color: #64748b; font-weight: 700; }
+.guide-pattern-desc { font-size: 13px; color: #475569; margin: 4px 0 10px; }
+.guide-formula-images { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.guide-formula-img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; flex: 0 0 auto; }
+.guide-formula-op { font-size: 15px; font-weight: 700; color: #475569; }
 /* __INPUT_GUIDE_MODAL_CSS_END__ */
 
 /* __INPUT_GUIDE_LINK_CSS_START__ */
@@ -3510,45 +3511,52 @@
 <script>
 /* __INPUT_GUIDE_MODAL_JS_START__ */
 (() => {
+  // 各パターンの imgA / imgB / imgC に画像URL（または /images/... や data:image/...）を設定する
   const GUIDE_PATTERNS = [
-    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
-    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', formula: ['A', 'B', 'C'] },
-    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', imgA: '', imgB: '', imgC: '' },
+    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
   ];
 
   const backdrop = document.getElementById('inputGuideModalBackdrop');
   const listEl = document.getElementById('inputGuideList');
   if (!backdrop || !listEl) return;
 
+  const renderImg = (src, alt) => {
+    if (!src) {
+      return '<div class="guide-formula-img" aria-label="' + alt + '"></div>';
+    }
+    return '<img class="guide-formula-img" src="' + src + '" alt="' + alt + '" loading="lazy" />';
+  };
+
   let filter = 'all';
   const renderList = () => {
     const items = filter === 'basic' ? GUIDE_PATTERNS.filter((p) => p.isBasic) : GUIDE_PATTERNS;
     listEl.innerHTML = items.map((p) => {
       const op = p.op === 'minus' ? '−' : '×';
-      const [a, b, c] = p.formula;
       return (
         '<div class="guide-pattern-card">' +
           '<div class="guide-pattern-head"><strong>' + p.name + '</strong><span class="guide-pattern-cat">' + p.category + '</span></div>' +
           '<p class="guide-pattern-desc">' + p.desc + '</p>' +
-          '<span class="guide-formula-badge">' +
-            '<span>' + a + '</span>' +
+          '<div class="guide-formula-images">' +
+            renderImg(p.imgA, p.name + ' 画像A') +
             '<span class="guide-formula-op">' + op + '</span>' +
-            '<span>' + b + '</span>' +
+            renderImg(p.imgB, p.name + ' 画像B') +
             '<span class="guide-formula-op">=</span>' +
-            '<span>' + c + '</span>' +
-          '</span>' +
+            renderImg(p.imgC, p.name + ' 画像C') +
+          '</div>' +
         '</div>'
       );
     }).join('');
