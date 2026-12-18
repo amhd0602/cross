@@ -3881,6 +3881,18 @@
   let busy = false;
   let observer = null;
 
+  const hideInputHelpTrigger = () => {
+    const candidates = [...document.querySelectorAll('button, a, [role="button"]')];
+    candidates.forEach((el) => {
+      const text = (el.textContent || '').replace(/s+/g, ' ').trim();
+      if (text.includes('入力方法がわからない')) {
+        const target = el.closest('[data-hide-help]') || el;
+        target.style.display = 'none';
+        target.setAttribute('aria-hidden', 'true');
+      }
+    });
+  };
+
   const findModal = () => {
     const addInput = [...document.querySelectorAll('input')].find((el) =>
       (el.placeholder || '').includes('要素を追加')
@@ -3973,6 +3985,8 @@
     if (observer) observer.disconnect();
 
     try {
+      hideInputHelpTrigger();
+
       const modal = findModal();
       if (!modal) return;
 
