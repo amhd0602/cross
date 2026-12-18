@@ -3535,27 +3535,22 @@
   const makeFallbackDataUrl = (label, slot) => {
     const key = slot + ':' + label;
     if (fallbackCache.has(key)) return fallbackCache.get(key);
-
     const canvas = document.createElement('canvas');
     canvas.width = 140;
     canvas.height = 140;
     const ctx = canvas.getContext('2d');
-
     ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, 140, 140);
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 4;
     ctx.strokeRect(5, 5, 130, 130);
-
     ctx.fillStyle = '#334155';
-    ctx.font = 'bold 14px sans-serif';
+    ctx.font = 'bold 16px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(slot, 70, 42);
-
+    ctx.fillText(slot, 70, 44);
     ctx.font = '12px sans-serif';
-    ctx.fillText(label.slice(0, 10), 70, 82);
-
+    ctx.fillText(label.slice(0, 10), 70, 86);
     const url = canvas.toDataURL('image/png');
     fallbackCache.set(key, url);
     return url;
@@ -3566,18 +3561,25 @@
     const fallbackSrc = makeFallbackDataUrl(label, slot);
     return (
       '<img class="guide-formula-img" src="' + staticSrc + '" alt="' + label + '" loading="lazy" ' +
-      'data-fallback="' + fallbackSrc + '" ' +
-      'onerror="if(!this.dataset.fbDone){this.dataset.fbDone='1';this.src=this.dataset.fallback;}" />'
+      'data-fallback="' + fallbackSrc + '" />'
     );
   };
 
-  const backdrop = document.getElementById('inputGuideModalBackdrop');
-  const listEl = document.getElementById('inputGuideList');
-  if (!backdrop || !listEl) return;
+  let currentFilter = 'basic';
+  const getListEl = () => document.getElementById('inputGuideList');
+  const getBackdrop = () => document.getElementById('inputGuideModalBackdrop');
 
-  let filter = 'basic';
+  const syncFilterButtons = (backdrop) => {
+    if (!backdrop) return;
+    backdrop.querySelectorAll('[data-guide-filter]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.guideFilter === currentFilter);
+    });
+  };
+
   const renderList = () => {
-    const items = filter === 'all' ? GUIDE_PATTERNS : GUIDE_PATTERNS.filter((p) => p.isBasic);
+    const listEl = getListEl();
+    if (!listEl) return;
+    const items = currentFilter === 'all' ? GUIDE_PATTERNS : GUIDE_PATTERNS.filter((p) => p.isBasic);
     listEl.innerHTML = items.map((p) => {
       const op = p.op === 'minus' ? '−' : '×';
       const [a, b, c] = p.items;
@@ -3595,27 +3597,52 @@
         '</div>'
       );
     }).join('');
+    syncFilterButtons(getBackdrop());
   };
 
   const setOpen = (open) => {
+    const backdrop = getBackdrop();
+    if (!backdrop) return;
     backdrop.classList.toggle('is-open', open);
+    backdrop.style.display = open ? 'flex' : 'none';
     if (open) renderList();
   };
 
-  document.getElementById('closeInputGuideModalBtn')?.addEventListener('click', () => setOpen(false));
-  document.getElementById('doneInputGuideModalBtn')?.addEventListener('click', () => setOpen(false));
-  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) setOpen(false); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && backdrop.classList.contains('is-open')) setOpen(false); });
+  window.openInputGuideModal = () => setOpen(true);
 
-  backdrop.querySelectorAll('[data-guide-filter]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      filter = btn.dataset.guideFilter;
-      backdrop.querySelectorAll('[data-guide-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (!img.classList.contains('guide-formula-img')) return;
+    if (img.dataset.fbDone === '1' || !img.dataset.fallback) return;
+    img.dataset.fbDone = '1';
+    img.src = img.dataset.fallback;
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    const filterBtn = e.target.closest('[data-guide-filter]');
+    if (filterBtn) {
+      currentFilter = filterBtn.dataset.guideFilter === 'all' ? 'all' : 'basic';
       renderList();
-    });
+      return;
+    }
+    if (e.target.closest('#closeInputGuideModalBtn, #doneInputGuideModalBtn')) {
+      setOpen(false);
+      return;
+    }
+    const backdrop = getBackdrop();
+    if (backdrop && e.target === backdrop) setOpen(false);
   });
 
-  window.openInputGuideModal = () => setOpen(true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setOpen(false);
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderList, { once: true });
+  } else {
+    renderList();
+  }
 })();
 /* __INPUT_GUIDE_MODAL_JS_END__ */
 </script>
