@@ -1341,12 +1341,12 @@
 .guide-filter-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; cursor: pointer; font-size: 13px; }
 .guide-filter-btn.is-active { background: #0f172a; color: #fff; border-color: #0f172a; }
 .guide-pattern-list { display: grid; gap: 10px; max-height: 62vh; overflow-y: auto; }
-.guide-pattern-card { display: flex; align-items: center; gap: 12px; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px; background: #fff; }
-.guide-thumb-svg { width: 64px; height: 64px; flex: 0 0 64px; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; }
-.guide-pattern-meta { min-width: 0; flex: 1; }
+.guide-pattern-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; }
 .guide-pattern-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .guide-pattern-cat { font-size: 11px; color: #64748b; }
-.guide-pattern-desc { font-size: 13px; color: #475569; margin: 4px 0 0; }
+.guide-pattern-desc { font-size: 13px; color: #475569; margin: 4px 0 8px; }
+.guide-formula-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; border: 1px solid #cbd5e1; font-size: 12px; font-weight: 600; color: #0f172a; }
+.guide-formula-op { color: #64748b; font-weight: 700; }
 /* __INPUT_GUIDE_MODAL_CSS_END__ */
 
 /* __INPUT_GUIDE_LINK_CSS_START__ */
@@ -3511,58 +3511,22 @@
 /* __INPUT_GUIDE_MODAL_JS_START__ */
 (() => {
   const GUIDE_PATTERNS = [
-    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true },
-    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true },
-    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false },
-    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false },
-    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false },
-    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false },
-    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true },
-    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false },
-    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false },
-    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true },
-    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false },
-    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false },
-    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true },
-    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false },
-    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true },
+    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
+    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', formula: ['A', 'B', 'C'] },
+    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', formula: ['A', 'B', 'C'] },
   ];
-
-  const S = '#334155';
-  const mug = (x, y, fill = '#f8fafc', accent = '#fde68a') =>
-    '<g transform="translate(' + x + ',' + y + ')">' +
-      '<rect x="0" y="4" width="20" height="18" rx="4" fill="' + fill + '" stroke="' + S + '" stroke-width="2.2"/>' +
-      '<path d="M20 8h4a3.5 3.5 0 0 1 0 8h-4" fill="none" stroke="' + S + '" stroke-width="2.2" stroke-linecap="round"/>' +
-      '<rect x="4" y="9" width="12" height="5" rx="2" fill="' + accent + '" opacity="0.85"/>' +
-    '</g>';
-
-  const rocket = (x, y, rot = 0, fill = '#fca5a5') =>
-    '<g transform="translate(' + x + ',' + y + ') rotate(' + rot + ')">' +
-      '<path d="M0-14c6 5 8 12 6 20l-6 4-6-4c-2-8 0-15 6-20z" fill="' + fill + '" stroke="' + S + '" stroke-width="2.2" stroke-linejoin="round"/>' +
-      '<circle cx="0" cy="-1" r="3" fill="#fff" stroke="' + S + '" stroke-width="1.8"/>' +
-      '<path d="M-6 10l-4 5 5 1M6 10l4 5-5 1" fill="#93c5fd" stroke="' + S + '" stroke-width="1.8" stroke-linejoin="round"/>' +
-    '</g>';
-
-  const ART = {
-    merge: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#eff6ff"/>' + mug(10, 26, '#fff', '#dbeafe') + rocket(43, 30, 32, '#f87171'),
-    skin: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#f0f9ff"/>' + mug(14, 18, '#bae6fd', '#38bdf8') + '<circle cx="44" cy="42" r="9" fill="#fef08a" stroke="' + S + '" stroke-width="2"/>',
-    scale: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#faf5ff"/>' + mug(12, 16, '#ede9fe', '#c4b5fd') + '<path d="M47 16v32M42 21l5-5 5 5M42 43l5 5 5-5" fill="none" stroke="#6d28d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
-    mechanism: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#f0fdfa"/>' + mug(20, 12, '#fff', '#99f6e4') + '<circle cx="18" cy="46" r="4" fill="#5eead4" stroke="' + S + '" stroke-width="1.8"/><circle cx="32" cy="46" r="4" fill="#99f6e4" stroke="' + S + '" stroke-width="1.8"/><circle cx="46" cy="46" r="4" fill="#2dd4bf" stroke="' + S + '" stroke-width="1.8"/>',
-    complement: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#fffbeb"/>' + '<g transform="rotate(-14 22 34)">' + mug(10, 22, '#fef3c7', '#fcd34d') + '</g>' + rocket(44, 28, 16, '#fdba74'),
-    bundle: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#f8fafc"/>' + '<circle cx="16" cy="20" r="3.5" fill="#94a3b8"/><circle cx="26" cy="20" r="3.5" fill="#94a3b8"/><path d="M33 20h14l-4-4M47 20l-4 4" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round"/>' + mug(20, 30, '#e0f2fe', '#7dd3fc'),
-    stage: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#1e1b4b"/>' + '<path d="M44 14a10 10 0 1 0 4 19 8.5 8.5 0 0 1-4-19z" fill="#fde047"/>' + mug(14, 28, '#eef2ff', '#c7d2fe'),
-    era: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#f0fdf4"/>' + '<circle cx="26" cy="33" r="14" fill="#fff" stroke="' + S + '" stroke-width="2.2"/><path d="M26 24v9l6 4" fill="none" stroke="' + S + '" stroke-width="2.2" stroke-linecap="round"/><path d="M46 26c0-7 5-11 10-12-1 6-5 10-10 12z" fill="#4ade80" stroke="' + S + '" stroke-width="1.8"/>',
-    audience: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#fff1f2"/>' + '<circle cx="22" cy="22" r="7" fill="#fecdd3" stroke="' + S + '" stroke-width="2"/><path d="M11 46c2-8 7-12 11-12s9 4 11 12z" fill="#fda4af" stroke="' + S + '" stroke-width="2"/><circle cx="45" cy="36" r="8" fill="none" stroke="#e11d48" stroke-width="2.2"/><circle cx="45" cy="36" r="3" fill="#e11d48"/>',
-    'swap-inner': '<rect x="6" y="6" width="52" height="52" rx="12" fill="#fefce8"/>' + '<rect x="14" y="16" width="36" height="32" rx="6" fill="#fff" stroke="' + S + '" stroke-width="2.2" stroke-dasharray="5 3"/><path d="M24 34l8-13 8 13z" fill="#fbbf24" stroke="' + S + '" stroke-width="2"/>',
-    tone: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#fdf2f8"/>' + '<path d="M13 18h34a4 4 0 0 1 4 4v15a4 4 0 0 1-4 4H26l-8 7v-7h-5a4 4 0 0 1-4-4V22a4 4 0 0 1 4-4z" fill="#fff" stroke="' + S + '" stroke-width="2.2"/><path d="M43 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f472b6"/>',
-    wordplay: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#eef2ff"/>' + '<path d="M10 34c6-12 12-12 18 0s12 12 18 0 6-6 9-3" fill="none" stroke="#4f46e5" stroke-width="2.6" stroke-linecap="round"/>',
-    gap: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#f8fafc"/>' + '<path d="M22 15c7 8 10 13 10 20a10 10 0 0 1-20 0c0-5 4-11 10-20z" fill="#fb7185" stroke="' + S + '" stroke-width="2"/><rect x="34" y="24" width="18" height="20" rx="5" fill="#7dd3fc" stroke="' + S + '" stroke-width="2"/>',
-    subtract: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#f4f4f5"/>' + mug(12, 20, '#e4e4e7', '#cbd5e1') + '<path d="M40 32h14" stroke="#e11d48" stroke-width="3.5" stroke-linecap="round"/>',
-    third: '<rect x="6" y="6" width="52" height="52" rx="12" fill="#ecfdf5"/>' + '<path d="M12 44c4-18 36-18 40 0" fill="none" stroke="#0d9488" stroke-width="3" stroke-linecap="round"/><ellipse cx="32" cy="46" rx="16" ry="5" fill="#99f6e4" stroke="' + S + '" stroke-width="2"/>',
-  };
-
-  const renderArtSvg = (id) =>
-    '<svg class="guide-thumb-svg" viewBox="0 0 64 64" aria-hidden="true">' + (ART[id] || ART.merge) + '</svg>';
 
   const backdrop = document.getElementById('inputGuideModalBackdrop');
   const listEl = document.getElementById('inputGuideList');
@@ -3571,15 +3535,23 @@
   let filter = 'all';
   const renderList = () => {
     const items = filter === 'basic' ? GUIDE_PATTERNS.filter((p) => p.isBasic) : GUIDE_PATTERNS;
-    listEl.innerHTML = items.map((p) =>
-      '<div class="guide-pattern-card">' +
-        renderArtSvg(p.id) +
-        '<div class="guide-pattern-meta">' +
+    listEl.innerHTML = items.map((p) => {
+      const op = p.op === 'minus' ? '−' : '×';
+      const [a, b, c] = p.formula;
+      return (
+        '<div class="guide-pattern-card">' +
           '<div class="guide-pattern-head"><strong>' + p.name + '</strong><span class="guide-pattern-cat">' + p.category + '</span></div>' +
           '<p class="guide-pattern-desc">' + p.desc + '</p>' +
-        '</div>' +
-      '</div>'
-    ).join('');
+          '<span class="guide-formula-badge">' +
+            '<span>' + a + '</span>' +
+            '<span class="guide-formula-op">' + op + '</span>' +
+            '<span>' + b + '</span>' +
+            '<span class="guide-formula-op">=</span>' +
+            '<span>' + c + '</span>' +
+          '</span>' +
+        '</div>'
+      );
+    }).join('');
   };
 
   const setOpen = (open) => {
