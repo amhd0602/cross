@@ -3512,86 +3512,181 @@
 /* __INPUT_GUIDE_MODAL_JS_START__ */
 (() => {
   const GUIDE_PATTERNS = [
-    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
-    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', labels: ['A', 'B', 'C'] },
-    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', items: ['赤いマグカップ', 'ロケット', 'ロケット型のマグカップ'] },
+    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', items: ['マグカップ', '空模様', '空模様のマグカップ'] },
+    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', items: ['マグカップ', '拡大矢印', '巨大マグカップ'] },
+    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', items: ['階段ステップ', 'マグカップ', '段差付きマグカップ'] },
+    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', items: ['傾くマグカップ', '支えリング', '安定マグカップ'] },
+    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', items: ['3つの工程', 'ワンプッシュ矢印', 'ボタン式マグカップ'] },
+    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', items: ['マグカップ', '宇宙・月', '無重力マグカップ'] },
+    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', items: ['時計', '芽生え', '季節の時計'] },
+    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', items: ['人物', 'ターゲット', '子ども用マグカップ'] },
+    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', items: ['枠フレーム', '別の中身', '差し替えフレーム'] },
+    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', items: ['吹き出し', 'きらめき', '敬語・丁寧吹き出し'] },
+    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', items: ['波', '鎖リンク', 'ダジャレ連携リング'] },
+    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', items: ['炎', '氷', '温冷マグカップ'] },
+    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', items: ['全部入りマグカップ', '取っ手・装飾', '芯だけマグカップ'] },
+    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', items: ['マグカップとロケット', '橋渡し', '専用コースター'] },
   ];
 
-  const PALETTES = {
-    'A': ['#eff6ff', '#1d4ed8'],
-    'B': ['#fef2f2', '#dc2626'],
-    'C': ['#ecfdf5', '#059669'],
+  const MOTIF_STYLE = {
+    '赤いマグカップ': { bg: '#fef2f2', fg: '#dc2626', shape: 'mug' },
+    'ロケット': { bg: '#fff7ed', fg: '#ea580c', shape: 'rocket' },
+    'ロケット型のマグカップ': { bg: '#fef2f2', fg: '#b91c1c', shape: 'rocket-mug' },
+    'マグカップ': { bg: '#f8fafc', fg: '#334155', shape: 'mug' },
+    '空模様': { bg: '#f0f9ff', fg: '#0284c7', shape: 'sky' },
+    '空模様のマグカップ': { bg: '#e0f2fe', fg: '#0369a1', shape: 'sky-mug' },
+    '拡大矢印': { bg: '#faf5ff', fg: '#7c3aed', shape: 'arrow' },
+    '巨大マグカップ': { bg: '#f3e8ff', fg: '#6d28d9', shape: 'giant-mug' },
+    '階段ステップ': { bg: '#f0fdfa', fg: '#0d9488', shape: 'steps' },
+    '段差付きマグカップ': { bg: '#ccfbf1', fg: '#0f766e', shape: 'mug' },
+    '傾くマグカップ': { bg: '#fffbeb', fg: '#d97706', shape: 'tilt-mug' },
+    '支えリング': { bg: '#f0fdf4', fg: '#16a34a', shape: 'ring' },
+    '安定マグカップ': { bg: '#dcfce7', fg: '#15803d', shape: 'mug' },
+    '3つの工程': { bg: '#f1f5f9', fg: '#475569', shape: 'dots' },
+    'ワンプッシュ矢印': { bg: '#e0f2fe', fg: '#0284c7', shape: 'arrow' },
+    'ボタン式マグカップ': { bg: '#eff6ff', fg: '#1d4ed8', shape: 'mug' },
+    '宇宙・月': { bg: '#1e1b4b', fg: '#facc15', shape: 'moon' },
+    '無重力マグカップ': { bg: '#312e81', fg: '#e0e7ff', shape: 'mug' },
+    '時計': { bg: '#f8fafc', fg: '#0f172a', shape: 'clock' },
+    '芽生え': { bg: '#f0fdf4', fg: '#22c55e', shape: 'sprout' },
+    '季節の時計': { bg: '#dcfce7', fg: '#16a34a', shape: 'clock' },
+    '人物': { bg: '#fff1f2', fg: '#e11d48', shape: 'person' },
+    'ターゲット': { bg: '#ffe4e6', fg: '#be123c', shape: 'target' },
+    '子ども用マグカップ': { bg: '#fce7f3', fg: '#db2777', shape: 'mug' },
+    '枠フレーム': { bg: '#fefce8', fg: '#ca8a04', shape: 'frame' },
+    '別の中身': { bg: '#fef3c7', fg: '#d97706', shape: 'rocket' },
+    '差し替えフレーム': { bg: '#fde68a', fg: '#b45309', shape: 'frame' },
+    '吹き出し': { bg: '#fdf2f8', fg: '#db2777', shape: 'bubble' },
+    'きらめき': { bg: '#fae8ff', fg: '#c026d3', shape: 'spark' },
+    '敬語・丁寧吹き出し': { bg: '#fbcfe8', fg: '#9d174d', shape: 'bubble' },
+    '波': { bg: '#eef2ff', fg: '#4f46e5', shape: 'wave' },
+    '鎖リンク': { bg: '#e0e7ff', fg: '#4338ca', shape: 'ring' },
+    'ダジャレ連携リング': { bg: '#c7d2fe', fg: '#3730a3', shape: 'ring' },
+    '炎': { bg: '#fef2f2', fg: '#ef4444', shape: 'flame' },
+    '氷': { bg: '#f0f9ff', fg: '#38bdf8', shape: 'ice' },
+    '温冷マグカップ': { bg: '#e0f2fe', fg: '#0f172a', shape: 'mug' },
+    '全部入りマグカップ': { bg: '#f4f4f5', fg: '#3f3f46', shape: 'mug' },
+    '取っ手・装飾': { bg: '#fee2e2', fg: '#dc2626', shape: 'ring' },
+    '芯だけマグカップ': { bg: '#e4e4e7', fg: '#18181b', shape: 'mug' },
+    'マグカップとロケット': { bg: '#ecfdf5', fg: '#059669', shape: 'rocket-mug' },
+    '橋渡し': { bg: '#d1fae5', fg: '#047857', shape: 'wave' },
+    '専用コースター': { bg: '#a7f3d0', fg: '#065f46', shape: 'target' },
   };
 
   const imgCache = new Map();
-  const makeTileDataUrl = (patternId, slotLabel, op) => {
-    const key = patternId + ':' + slotLabel + ':' + op;
-    if (imgCache.has(key)) return imgCache.get(key);
+  const drawShape = (ctx, shape, fg, isDark) => {
+    ctx.save();
+    ctx.translate(70, 76);
+    ctx.strokeStyle = isDark ? '#ffffff' : '#1e293b';
+    ctx.fillStyle = fg;
+    ctx.lineWidth = 4;
+
+    if (shape === 'rocket' || shape === 'rocket-mug') {
+      ctx.beginPath();
+      ctx.moveTo(0, -34);
+      ctx.quadraticCurveTo(22, -6, 14, 24);
+      ctx.lineTo(0, 34);
+      ctx.lineTo(-14, 24);
+      ctx.quadraticCurveTo(-22, -6, 0, -34);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, -4, 7, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape === 'moon') {
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath();
+      ctx.arc(12, -8, 20, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape === 'flame') {
+      ctx.beginPath();
+      ctx.moveTo(0, -32);
+      ctx.quadraticCurveTo(28, -4, 20, 24);
+      ctx.quadraticCurveTo(0, 36, -20, 24);
+      ctx.quadraticCurveTo(-28, -4, 0, -32);
+      ctx.fill();
+      ctx.stroke();
+    } else if (shape === 'ice') {
+      ctx.beginPath();
+      ctx.roundRect(-24, -24, 48, 48, 10);
+      ctx.fill();
+      ctx.stroke();
+    } else if (shape === 'ring' || shape === 'target') {
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.stroke();
+      if (shape === 'target') {
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (shape === 'dots') {
+      [-20, 0, 20].forEach((x) => {
+        ctx.beginPath();
+        ctx.arc(x, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (shape === 'wave') {
+      ctx.beginPath();
+      ctx.moveTo(-30, 8);
+      ctx.quadraticCurveTo(-15, -18, 0, 8);
+      ctx.quadraticCurveTo(15, 34, 30, 8);
+      ctx.stroke();
+    } else {
+      const tilt = shape === 'tilt-mug' ? -0.25 : 0;
+      ctx.rotate(tilt);
+      ctx.beginPath();
+      ctx.roundRect(-24, -18, 40, 38, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(18, 1, 9, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      if (shape === 'sky-mug') {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-4, -4, 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  };
+
+  const makeMotifDataUrl = (label) => {
+    if (imgCache.has(label)) return imgCache.get(label);
+    const meta = MOTIF_STYLE[label] || { bg: '#f8fafc', fg: '#334155', shape: 'mug' };
+    const isDark = meta.bg === '#1e1b4b' || meta.bg === '#312e81';
 
     const canvas = document.createElement('canvas');
-    canvas.width = 120;
-    canvas.height = 120;
+    canvas.width = 140;
+    canvas.height = 140;
     const ctx = canvas.getContext('2d');
-    const [bg, accent] = PALETTES[slotLabel] || ['#f8fafc', '#334155'];
 
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 120, 120);
+    ctx.fillStyle = meta.bg;
+    ctx.fillRect(0, 0, 140, 140);
 
-    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeStyle = isDark ? '#6366f1' : '#cbd5e1';
     ctx.lineWidth = 4;
-    ctx.strokeRect(6, 6, 108, 108);
+    ctx.strokeRect(5, 5, 130, 130);
 
-    // 枠内の簡易モチーフ（パターンごとに色と形を少し変える）
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    if (slotLabel === 'A') {
-      ctx.roundRect(26, 36, 52, 46, 10);
-      ctx.fill();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(82, 58, 12, -Math.PI / 2, Math.PI / 2);
-      ctx.stroke();
-    } else if (slotLabel === 'B') {
-      ctx.moveTo(60, 22);
-      ctx.lineTo(86, 66);
-      ctx.lineTo(72, 66);
-      ctx.lineTo(72, 92);
-      ctx.lineTo(48, 92);
-      ctx.lineTo(48, 66);
-      ctx.lineTo(34, 66);
-      ctx.closePath();
-      ctx.fill();
-    } else {
-      ctx.arc(60, 58, 28, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(op === 'minus' ? '−' : '★', 60, 60);
-    }
+    drawShape(ctx, meta.shape, meta.fg, isDark);
 
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 16px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.fillText(slotLabel, 14, 12);
+    // 下部にモチーフ名を表示して一目で判別できるようにする
+    ctx.fillStyle = isDark ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.92)';
+    ctx.fillRect(8, 108, 124, 24);
+    ctx.fillStyle = isDark ? '#f8fafc' : '#0f172a';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, 70, 120);
 
     const url = canvas.toDataURL('image/png');
-    imgCache.set(key, url);
+    imgCache.set(label, url);
     return url;
   };
 
@@ -3604,20 +3699,17 @@
     const items = filter === 'basic' ? GUIDE_PATTERNS.filter((p) => p.isBasic) : GUIDE_PATTERNS;
     listEl.innerHTML = items.map((p) => {
       const op = p.op === 'minus' ? '−' : '×';
-      const [a, b, c] = p.labels;
-      const srcA = makeTileDataUrl(p.id, a, p.op);
-      const srcB = makeTileDataUrl(p.id, b, p.op);
-      const srcC = makeTileDataUrl(p.id, c, p.op);
+      const [a, b, c] = p.items;
       return (
         '<div class="guide-pattern-card">' +
           '<div class="guide-pattern-head"><strong>' + p.name + '</strong><span class="guide-pattern-cat">' + p.category + '</span></div>' +
           '<p class="guide-pattern-desc">' + p.desc + '</p>' +
           '<div class="guide-formula-images">' +
-            '<img class="guide-formula-img" src="' + srcA + '" alt="' + p.name + ' 画像A" />' +
+            '<img class="guide-formula-img" src="' + makeMotifDataUrl(a) + '" alt="' + a + '" />' +
             '<span class="guide-formula-op">' + op + '</span>' +
-            '<img class="guide-formula-img" src="' + srcB + '" alt="' + p.name + ' 画像B" />' +
+            '<img class="guide-formula-img" src="' + makeMotifDataUrl(b) + '" alt="' + b + '" />' +
             '<span class="guide-formula-op">=</span>' +
-            '<img class="guide-formula-img" src="' + srcC + '" alt="' + p.name + ' 画像C" />' +
+            '<img class="guide-formula-img" src="' + makeMotifDataUrl(c) + '" alt="' + c + '" />' +
           '</div>' +
         '</div>'
       );
