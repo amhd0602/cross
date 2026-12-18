@@ -4088,5 +4088,49 @@
   schedule();
 })();
 </script>
+
+<script id="cross-phase-label-script">
+(() => {
+  const FLAG_KEY = '__crossGeneratingPhase';
+  window[FLAG_KEY] = window[FLAG_KEY] || false;
+
+  const markGenerating = () => {
+    window[FLAG_KEY] = true;
+    syncLabels();
+  };
+
+  const syncLabels = () => {
+    if (!window[FLAG_KEY]) return;
+    const nodes = [...document.querySelectorAll('div, span, p, button, h1, h2, h3, label')];
+    nodes.forEach((el) => {
+      if (el.children.length > 0) return;
+      const text = (el.textContent || '').trim();
+      if (text.includes('画像を分析')) {
+        el.textContent = text.replace(/画像を分析/g, '画像を生成');
+      }
+    });
+  };
+
+  document.addEventListener('click', (e) => {
+    const target = e.target instanceof Element ? e.target.closest('button') : null;
+    if (!target) return;
+    const label = (target.textContent || '').replace(/s+/g, ' ').trim();
+    if (label.includes('OK') && label.includes('画像を生成')) {
+      markGenerating();
+      setTimeout(syncLabels, 50);
+      setTimeout(syncLabels, 300);
+    } else if (label === 'cross' || label.includes('cross')) {
+      window[FLAG_KEY] = false;
+    }
+  }, true);
+
+  const observer = new MutationObserver(() => {
+    if (window[FLAG_KEY]) syncLabels();
+  });
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+})();
+</script>
 </body>
 </html>
