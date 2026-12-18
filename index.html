@@ -3897,11 +3897,19 @@
   const normalizeText = (text) => (text || '').replace(/^s*✓s*/, '').replace(/s+/g, ' ').trim();
   const hasCheckMark = (btn) => (btn.textContent || '').trim().startsWith('✓');
 
+  const isNonChipButton = (btn) => {
+    if (btn.classList.contains(BTN_CLASS)) return true;
+    const t = (btn.textContent || '').trim();
+    if (!t) return true;
+    if (t.startsWith('+ 追加') || t === 'キャンセル' || t.includes('OK') || t === 'すべて外す' || t === '元に戻す') {
+      return true;
+    }
+    return false;
+  };
+
   const getChipButtons = (section) =>
     [...section.querySelectorAll('button')].filter((b) => {
-      if (b.classList.contains(BTN_CLASS)) return false;
-      const t = (b.textContent || '').trim();
-      if (!t || t.startsWith('+ 追加') || t === 'キャンセル' || t.includes('OK')) return false;
+      if (isNonChipButton(b)) return false;
       return hasCheckMark(b) || b.dataset.crossChip === '1';
     });
 
@@ -3927,9 +3935,15 @@
     return result;
   };
 
+  const getFreshSection = (key) => {
+    const modal = findModal();
+    if (!modal) return null;
+    return findSections(modal).find((s) => s.key === key) || null;
+  };
+
   const applyBtnUI = (btn, key, checkedCount) => {
     const st = state[key];
-    if (st.mode === 'restore' && st.snapshot && st.snapshot.length > 0) {
+    if (st.mode === 'restore' && Array.isArray(st.snapshot) && st.snapshot.length > 0) {
       btn.textContent = '元に戻す';
       btn.disabled = false;
     } else {
@@ -3968,30 +3982,49 @@
             e.stopPropagation();
 
             const st = state[key];
-            const currentChips = getChipButtons(section);
+            const fresh = getFreshSection(key);
+            const currentChips = fresh ? getChipButtons(fresh.section) : getChipButtons(section);
 
-            if (st.mode === 'restore' && st.snapshot && st.snapshot.length > 0) {
-              const wanted = new Set(st.snapshot);
-              const targets = currentChips.filter(
-                (chip) => wanted.has(normalizeText(chip.textContent)) && !hasCheckMark(chip)
-              );
-              st.mode = 'clear';
-              st.snapshot = null;
-              st.lockUntil = Date.now() + 250;
-              btn.textContent = 'すべて外す';
-              btn.disabled = true;
+            if (st.mode === 'restore' && Array.isArray(st.snapshot) && st.snapshot.length > 0) {
+              const counts = new Map();
+              st.snapshot.forEach((label) => counts.set(label, (counts.get(label) || 0) + 1));
+
+              const targets = [];
+              currentChips.forEach((chip) => {
+                const label = normalizeText(chip.textContent);
+                const left = counts.get(label) || 0;
+                if (left > 0 && !hasCheckMark(chip)) {
+                  targets.push(chip);
+                  counts.set(label, left - 1);
+                }
+              });
+
+              st.lockUntil = Date.now() + 400;
               targets.forEach((chip) => chip.click());
-              setTimeout(schedule, 260);
+
+              setTimeout(() => {
+                const afterChips = getFreshSection(key)?.section
+                  ? getChipButtons(getFreshSection(key).section)
+                  : getChipButtons(section);
+                const restoredCount = afterChips.filter(hasCheckMark).length;
+                if (restoredCount > 0 || targets.length === 0) {
+                  st.snapshot = null;
+                  st.mode = 'clear';
+                }
+                schedule();
+              }, 120);
             } else {
               const checked = currentChips.filter(hasCheckMark);
               if (checked.length === 0) return;
+
               st.snapshot = checked.map((chip) => normalizeText(chip.textContent));
               st.mode = 'restore';
-              st.lockUntil = Date.now() + 250;
+              st.lockUntil = Date.now() + 400;
               btn.textContent = '元に戻す';
               btn.disabled = false;
+
               checked.forEach((chip) => chip.click());
-              setTimeout(schedule, 260);
+              setTimeout(schedule, 120);
             }
           });
           anchor.parentElement.insertBefore(btn, anchor);
