@@ -3511,51 +3511,113 @@
 <script>
 /* __INPUT_GUIDE_MODAL_JS_START__ */
 (() => {
-  // 各パターンの imgA / imgB / imgC に画像URL（または /images/... や data:image/...）を設定する
   const GUIDE_PATTERNS = [
-    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
-    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', imgA: '', imgB: '', imgC: '' },
-    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', imgA: '', imgB: '', imgC: '' },
+    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
+    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', labels: ['A', 'B', 'C'] },
+    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', labels: ['A', 'B', 'C'] },
   ];
+
+  const PALETTES = {
+    'A': ['#eff6ff', '#1d4ed8'],
+    'B': ['#fef2f2', '#dc2626'],
+    'C': ['#ecfdf5', '#059669'],
+  };
+
+  const imgCache = new Map();
+  const makeTileDataUrl = (patternId, slotLabel, op) => {
+    const key = patternId + ':' + slotLabel + ':' + op;
+    if (imgCache.has(key)) return imgCache.get(key);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 120;
+    canvas.height = 120;
+    const ctx = canvas.getContext('2d');
+    const [bg, accent] = PALETTES[slotLabel] || ['#f8fafc', '#334155'];
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 120, 120);
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, 108, 108);
+
+    // 枠内の簡易モチーフ（パターンごとに色と形を少し変える）
+    ctx.fillStyle = accent;
+    ctx.beginPath();
+    if (slotLabel === 'A') {
+      ctx.roundRect(26, 36, 52, 46, 10);
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(82, 58, 12, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+    } else if (slotLabel === 'B') {
+      ctx.moveTo(60, 22);
+      ctx.lineTo(86, 66);
+      ctx.lineTo(72, 66);
+      ctx.lineTo(72, 92);
+      ctx.lineTo(48, 92);
+      ctx.lineTo(48, 66);
+      ctx.lineTo(34, 66);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.arc(60, 58, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(op === 'minus' ? '−' : '★', 60, 60);
+    }
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(slotLabel, 14, 12);
+
+    const url = canvas.toDataURL('image/png');
+    imgCache.set(key, url);
+    return url;
+  };
 
   const backdrop = document.getElementById('inputGuideModalBackdrop');
   const listEl = document.getElementById('inputGuideList');
   if (!backdrop || !listEl) return;
-
-  const renderImg = (src, alt) => {
-    if (!src) {
-      return '<div class="guide-formula-img" aria-label="' + alt + '"></div>';
-    }
-    return '<img class="guide-formula-img" src="' + src + '" alt="' + alt + '" loading="lazy" />';
-  };
 
   let filter = 'all';
   const renderList = () => {
     const items = filter === 'basic' ? GUIDE_PATTERNS.filter((p) => p.isBasic) : GUIDE_PATTERNS;
     listEl.innerHTML = items.map((p) => {
       const op = p.op === 'minus' ? '−' : '×';
+      const [a, b, c] = p.labels;
+      const srcA = makeTileDataUrl(p.id, a, p.op);
+      const srcB = makeTileDataUrl(p.id, b, p.op);
+      const srcC = makeTileDataUrl(p.id, c, p.op);
       return (
         '<div class="guide-pattern-card">' +
           '<div class="guide-pattern-head"><strong>' + p.name + '</strong><span class="guide-pattern-cat">' + p.category + '</span></div>' +
           '<p class="guide-pattern-desc">' + p.desc + '</p>' +
           '<div class="guide-formula-images">' +
-            renderImg(p.imgA, p.name + ' 画像A') +
+            '<img class="guide-formula-img" src="' + srcA + '" alt="' + p.name + ' 画像A" />' +
             '<span class="guide-formula-op">' + op + '</span>' +
-            renderImg(p.imgB, p.name + ' 画像B') +
+            '<img class="guide-formula-img" src="' + srcB + '" alt="' + p.name + ' 画像B" />' +
             '<span class="guide-formula-op">=</span>' +
-            renderImg(p.imgC, p.name + ' 画像C') +
+            '<img class="guide-formula-img" src="' + srcC + '" alt="' + p.name + ' 画像C" />' +
           '</div>' +
         '</div>'
       );
