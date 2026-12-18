@@ -4090,8 +4090,15 @@
 </script>
 
 
+
 <style id="cross-phase-label-style">
+[data-cross-phase="generating-popup"] {
+  background: #e0f2fe !important;
+  background-color: #e0f2fe !important;
+  border-color: #38bdf8 !important;
+}
 [data-cross-phase="generating"] {
+  background: #e0f2fe !important;
   background-color: #e0f2fe !important;
   border-color: #38bdf8 !important;
   color: #0369a1 !important;
@@ -4101,12 +4108,49 @@
 <script id="cross-phase-label-script">
 (() => {
   const FLAG_KEY = '__crossGeneratingPhase';
+  const POPUP_BG = '#e0f2fe';
   window[FLAG_KEY] = window[FLAG_KEY] || false;
 
-  const paintGeneratingBar = (el) => {
+  const findPopupContainer = (el) => {
+    const dialog = el.closest('[role="dialog"], [aria-modal="true"]');
+    if (dialog && dialog !== document.body && dialog !== document.documentElement) {
+      return dialog;
+    }
+    let cur = el.parentElement;
+    let fallback = null;
+    for (let i = 0; i < 10 && cur && cur !== document.body && cur !== document.documentElement; i += 1) {
+      const style = getComputedStyle(cur);
+      const rect = cur.getBoundingClientRect();
+      const isCardLike =
+        rect.width >= 240 &&
+        rect.height >= 120 &&
+        (style.position === 'fixed' ||
+          style.position === 'absolute' ||
+          parseFloat(style.borderRadius) >= 8 ||
+          style.boxShadow !== 'none');
+      if (isCardLike) {
+        fallback = cur;
+        if (style.position === 'fixed' || style.position === 'absolute') {
+          return cur;
+        }
+      }
+      cur = cur.parentElement;
+    }
+    return fallback;
+  };
+
+  const paintGeneratingPopup = (el) => {
+    const popup = findPopupContainer(el);
+    if (popup) {
+      popup.dataset.crossPhase = 'generating-popup';
+      popup.style.setProperty('background', POPUP_BG, 'important');
+      popup.style.setProperty('background-color', POPUP_BG, 'important');
+      popup.style.setProperty('border-color', '#38bdf8', 'important');
+    }
+
     const targets = [el];
     let cur = el.parentElement;
-    for (let i = 0; i < 3 && cur && cur !== document.body; i += 1) {
+    for (let i = 0; i < 3 && cur && cur !== popup && cur !== document.body; i += 1) {
       const rect = cur.getBoundingClientRect();
       if (rect.height > 0 && rect.height <= 120) {
         targets.push(cur);
@@ -4115,7 +4159,8 @@
     }
     targets.forEach((node) => {
       node.dataset.crossPhase = 'generating';
-      node.style.setProperty('background-color', '#e0f2fe', 'important');
+      node.style.setProperty('background', POPUP_BG, 'important');
+      node.style.setProperty('background-color', POPUP_BG, 'important');
       node.style.setProperty('border-color', '#38bdf8', 'important');
       if (node === el) {
         node.style.setProperty('color', '#0369a1', 'important');
@@ -4137,7 +4182,7 @@
           el.textContent = nextText;
         }
         if (nextText.includes('生成')) {
-          paintGeneratingBar(el);
+          paintGeneratingPopup(el);
         }
       }
     });
