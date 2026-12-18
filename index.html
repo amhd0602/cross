@@ -4090,37 +4090,96 @@
 </script>
 
 
+
+
+
 <style id="cross-phase-label-style">
+[data-cross-phase="generating-popup"] {
+  background: #1f3f9e !important;
+  background-color: #1f3f9e !important;
+  border-color: #3b63d1 !important;
+  color: #f8fafc !important;
+}
+[data-cross-phase="generating-popup"] *:not([role="progressbar"]):not(progress):not([class*="progress-fill"]) {
+  color: #f8fafc !important;
+}
+[data-cross-phase="generating-popup"] svg {
+  color: #f8fafc !important;
+  fill: currentColor !important;
+}
 [data-cross-phase="generating"] {
-  background-color: #e0f2fe !important;
-  border-color: #38bdf8 !important;
-  color: #0369a1 !important;
+  background: #1f3f9e !important;
+  background-color: #1f3f9e !important;
+  border-color: #3b63d1 !important;
+  color: #f8fafc !important;
 }
 </style>
 
 <script id="cross-phase-label-script">
 (() => {
   const FLAG_KEY = '__crossGeneratingPhase';
+  const POPUP_BG = '#1f3f9e';
+  const POPUP_BORDER = '#3b63d1';
+  const POPUP_TEXT = '#f8fafc';
   window[FLAG_KEY] = window[FLAG_KEY] || false;
 
-  const paintGeneratingBar = (el) => {
-    const targets = [el];
+  const clearStalePopups = (keepEl) => {
+    document.querySelectorAll('[data-cross-phase="generating-popup"]').forEach((node) => {
+      if (node === keepEl) return;
+      delete node.dataset.crossPhase;
+      node.style.removeProperty('background');
+      node.style.removeProperty('background-color');
+      node.style.removeProperty('border-color');
+      node.style.removeProperty('color');
+    });
+  };
+
+  const findPopupCard = (el) => {
     let cur = el.parentElement;
-    for (let i = 0; i < 3 && cur && cur !== document.body; i += 1) {
+    let best = null;
+
+    for (let i = 0; i < 10 && cur && cur !== document.body && cur !== document.documentElement; i += 1) {
       const rect = cur.getBoundingClientRect();
-      if (rect.height > 0 && rect.height <= 120) {
-        targets.push(cur);
+      const style = getComputedStyle(cur);
+      const coversScreen =
+        rect.width >= window.innerWidth * 0.9 && rect.height >= window.innerHeight * 0.8;
+
+      if (!coversScreen && rect.width >= 180 && rect.width <= 720 && rect.height >= 80 && rect.height <= 420) {
+        const hasPercent = /%/.test(cur.textContent || '');
+        const hasBar = !!cur.querySelector('[role="progressbar"], progress, .bg-slate-900, .bg-black, [class*="progress"]');
+        const isCard =
+          hasPercent ||
+          hasBar ||
+          parseFloat(style.borderRadius) >= 8 ||
+          style.boxShadow !== 'none';
+
+        if (isCard) {
+          best = cur;
+          if (hasPercent || hasBar) return cur;
+        }
       }
       cur = cur.parentElement;
     }
-    targets.forEach((node) => {
-      node.dataset.crossPhase = 'generating';
-      node.style.setProperty('background-color', '#e0f2fe', 'important');
-      node.style.setProperty('border-color', '#38bdf8', 'important');
-      if (node === el) {
-        node.style.setProperty('color', '#0369a1', 'important');
-      }
-    });
+    return best;
+  };
+
+  const paintGeneratingPopup = (el) => {
+    const popup = findPopupCard(el);
+    clearStalePopups(popup);
+
+    if (popup) {
+      popup.dataset.crossPhase = 'generating-popup';
+      popup.style.setProperty('background', POPUP_BG, 'important');
+      popup.style.setProperty('background-color', POPUP_BG, 'important');
+      popup.style.setProperty('border-color', POPUP_BORDER, 'important');
+      popup.style.setProperty('color', POPUP_TEXT, 'important');
+    }
+
+    el.dataset.crossPhase = 'generating';
+    el.style.setProperty('background', POPUP_BG, 'important');
+    el.style.setProperty('background-color', POPUP_BG, 'important');
+    el.style.setProperty('border-color', POPUP_BORDER, 'important');
+    el.style.setProperty('color', POPUP_TEXT, 'important');
   };
 
   const syncLabels = () => {
@@ -4137,7 +4196,7 @@
           el.textContent = nextText;
         }
         if (nextText.includes('生成')) {
-          paintGeneratingBar(el);
+          paintGeneratingPopup(el);
         }
       }
     });
@@ -4158,6 +4217,7 @@
       setTimeout(syncLabels, 300);
     } else if (label === 'cross' || label.includes('cross')) {
       window[FLAG_KEY] = false;
+      clearStalePopups(null);
     }
   }, true);
 
