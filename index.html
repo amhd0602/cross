@@ -3873,10 +3873,12 @@
 <script id="cross-clear-elements-script">
 (() => {
   const BTN_CLASS = 'cross-clear-elements-btn';
-  const snapshots = { A: null, B: null };
+  const state = {
+    A: { snapshot: null, mode: 'clear', lockUntil: 0 },
+    B: { snapshot: null, mode: 'clear', lockUntil: 0 },
+  };
   let rafId = null;
   let busy = false;
-  let batching = false;
   let observer = null;
 
   const findModal = () => {
@@ -3925,31 +3927,21 @@
     return result;
   };
 
-  const clickChipsBatch = (chips, onDone) => {
-    batching = true;
-    if (observer) observer.disconnect();
-    try {
-      chips.forEach((chip) => {
-        if (chip && chip.isConnected) {
-          chip.click();
-        }
-      });
-    } finally {
-      batching = false;
-      if (observer && document.body) {
-        observer.observe(document.body, { childList: true, subtree: true });
-      }
+  const applyBtnUI = (btn, key, checkedCount) => {
+    const st = state[key];
+    if (st.mode === 'restore' && st.snapshot && st.snapshot.length > 0) {
+      btn.textContent = '元に戻す';
+      btn.disabled = false;
+    } else {
+      st.mode = 'clear';
+      btn.textContent = 'すべて外す';
+      btn.disabled = checkedCount === 0;
     }
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        if (onDone) onDone();
-      }, 30);
-    });
   };
 
   const sync = () => {
     rafId = null;
-    if (busy || batching) return;
+    if (busy) return;
     busy = true;
     if (observer) observer.disconnect();
 
@@ -3957,6 +3949,7 @@
       const modal = findModal();
       if (!modal) return;
 
+      const now = Date.now();
       findSections(modal).forEach(({ key, section, input }) => {
         const chips = getChipButtons(section);
         if (chips.length === 0) return;
@@ -3970,60 +3963,51 @@
           btn.type = 'button';
           btn.className = BTN_CLASS;
           btn.dataset.key = key;
-          btn.dataset.mode = 'clear';
           btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
 
+            const st = state[key];
             const currentChips = getChipButtons(section);
-            if (btn.dataset.mode === 'restore' && Array.isArray(snapshots[key]) && snapshots[key].length > 0) {
-              const wanted = new Set(snapshots[key]);
+
+            if (st.mode === 'restore' && st.snapshot && st.snapshot.length > 0) {
+              const wanted = new Set(st.snapshot);
               const targets = currentChips.filter(
                 (chip) => wanted.has(normalizeText(chip.textContent)) && !hasCheckMark(chip)
               );
+              st.mode = 'clear';
+              st.snapshot = null;
+              st.lockUntil = Date.now() + 250;
+              btn.textContent = 'すべて外す';
               btn.disabled = true;
-              clickChipsBatch(targets, () => {
-                snapshots[key] = null;
-                btn.dataset.mode = 'clear';
-                schedule();
-              });
+              targets.forEach((chip) => chip.click());
+              setTimeout(schedule, 260);
             } else {
               const checked = currentChips.filter(hasCheckMark);
               if (checked.length === 0) return;
-              snapshots[key] = checked.map((chip) => normalizeText(chip.textContent));
-              btn.disabled = true;
-              clickChipsBatch(checked, () => {
-                const remaining = getChipButtons(section).filter(hasCheckMark).length;
-                if (remaining === 0) {
-                  btn.dataset.mode = 'restore';
-                  btn.textContent = '元に戻す';
-                  btn.disabled = false;
-                } else {
-                  snapshots[key] = null;
-                  btn.dataset.mode = 'clear';
-                  schedule();
-                }
-              });
+              st.snapshot = checked.map((chip) => normalizeText(chip.textContent));
+              st.mode = 'restore';
+              st.lockUntil = Date.now() + 250;
+              btn.textContent = '元に戻す';
+              btn.disabled = false;
+              checked.forEach((chip) => chip.click());
+              setTimeout(schedule, 260);
             }
           });
           anchor.parentElement.insertBefore(btn, anchor);
         }
 
         const checkedCount = chips.filter(hasCheckMark).length;
-        const hasSnapshot = Array.isArray(snapshots[key]) && snapshots[key].length > 0;
-
-        if (hasSnapshot && checkedCount === 0) {
-          btn.dataset.mode = 'restore';
-          btn.textContent = '元に戻す';
-          btn.disabled = false;
-        } else if (btn.dataset.mode === 'restore' && hasSnapshot && checkedCount > 0) {
-          btn.textContent = '元に戻す';
-          btn.disabled = false;
-        } else {
-          btn.dataset.mode = 'clear';
-          btn.textContent = 'すべて外す';
-          btn.disabled = checkedCount === 0;
+        if (now < state[key].lockUntil) {
+          applyBtnUI(btn, key, checkedCount);
+          return;
         }
+
+        if (state[key].mode === 'restore' && checkedCount > 0) {
+          state[key].mode = 'clear';
+          state[key].snapshot = null;
+        }
+        applyBtnUI(btn, key, checkedCount);
       });
     } finally {
       busy = false;
@@ -4034,12 +4018,12 @@
   };
 
   const schedule = () => {
-    if (rafId !== null || batching) return;
+    if (rafId !== null) return;
     rafId = requestAnimationFrame(sync);
   };
 
   observer = new MutationObserver((mutations) => {
-    if (busy || batching) return;
+    if (busy) return;
     const onlyOurBtn = mutations.every((m) =>
       [...m.addedNodes].every((n) => n.nodeType === 1 && n.classList?.contains(BTN_CLASS))
     );
