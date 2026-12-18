@@ -1335,7 +1335,21 @@
         font-size: 18px;
       }
     }
-  </style>
+  
+/* __INPUT_GUIDE_MODAL_CSS_START__ */
+.guide-filter-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.guide-filter-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid #d4d4d8; background: #fff; color: #18181b; cursor: pointer; font-size: 13px; }
+.guide-filter-btn.is-active { background: #18181b; color: #fff; border-color: #18181b; }
+.guide-pattern-list { display: grid; gap: 10px; max-height: 60vh; overflow-y: auto; }
+.guide-pattern-card { border: 1px solid #e4e4e7; border-radius: 10px; padding: 10px 12px; background: #fafafa; }
+.guide-pattern-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.guide-pattern-cat { font-size: 11px; color: #71717a; }
+.guide-pattern-desc { font-size: 13px; color: #3f3f46; margin: 4px 0 8px; }
+.guide-formula-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.guide-formula-op { font-size: 13px; font-weight: 700; color: #52525b; }
+.guide-mini-svg { width: 32px; height: 32px; flex: 0 0 auto; border-radius: 6px; background: #fff; border: 1px solid #e4e4e7; }
+/* __INPUT_GUIDE_MODAL_CSS_END__ */
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -1678,6 +1692,27 @@
       </div>
     </div>
   </div>
+<!-- __INPUT_GUIDE_MODAL_HTML_START__ -->
+<div class="share-modal-backdrop" id="inputGuideModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="inputGuideModalTitle">
+  <div class="share-modal" style="max-width: 640px;">
+    <div class="share-modal-header">
+      <h2 id="inputGuideModalTitle" class="share-modal-title">掛け合わせ入力ガイド（15パターン）</h2>
+      <button type="button" id="closeInputGuideModalBtn" class="share-modal-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="share-modal-body">
+      <div class="guide-filter-row">
+        <button type="button" class="guide-filter-btn is-active" data-guide-filter="all">すべて（15）</button>
+        <button type="button" class="guide-filter-btn" data-guide-filter="basic">基本6つ</button>
+      </div>
+      <div id="inputGuideList" class="guide-pattern-list"></div>
+    </div>
+    <div class="share-modal-footer">
+      <button type="button" id="doneInputGuideModalBtn" class="btn-primary">閉じる</button>
+    </div>
+  </div>
+</div>
+<!-- __INPUT_GUIDE_MODAL_HTML_END__ -->
+
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -3449,5 +3484,86 @@
       </div>
     </div>
   </div>
+
+<script>
+/* __INPUT_GUIDE_MODAL_JS_START__ */
+(() => {
+  const GUIDE_PATTERNS = [
+    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', formula: ['mug', 'rocket', 'rocket-mug'] },
+    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や色・柄・デザインを変える', isBasic: true, op: 'times', formula: ['red-mug', 'sky', 'sky-mug'] },
+    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', formula: ['mug', 'scale-arrow', 'giant-mug'] },
+    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', formula: ['stage-step', 'mug', 'stage-mug'] },
+    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', formula: ['tilt-mug', 'ring', 'steady-mug'] },
+    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', formula: ['dots', 'arrow-one', 'button-mug'] },
+    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', formula: ['mug', 'moon', 'space-mug'] },
+    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', formula: ['clock', 'sprout', 'era-clock'] },
+    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', formula: ['person', 'target', 'fit-mug'] },
+    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', formula: ['frame', 'inner-alt', 'swapped-frame'] },
+    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', formula: ['bubble', 'spark', 'toned-bubble'] },
+    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', formula: ['wave', 'link', 'linked-wave'] },
+    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', formula: ['flame', 'ice', 'contrast-mug'] },
+    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', formula: ['full-mug', 'part', 'core-mug'] },
+    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', formula: ['mug-rocket', 'bridge', 'coaster'] },
+  ];
+
+  const SHAPES = {
+    'mug': '<rect x="10" y="13" width="14" height="14" rx="3" fill="#e4e4e7" stroke="#27272a" stroke-width="2"/><path d="M24 16h4a3 3 0 0 1 0 6h-4" fill="none" stroke="#27272a" stroke-width="2"/>',
+    'red-mug': '<rect x="10" y="13" width="14" height="14" rx="3" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/><path d="M24 16h4a3 3 0 0 1 0 6h-4" fill="none" stroke="#7f1d1d" stroke-width="2"/>',
+    'sky': '<rect x="6" y="8" width="28" height="24" rx="5" fill="#38bdf8"/><circle cx="24" cy="20" r="6" fill="#fff"/>',
+    'sky-mug': '<rect x="10" y="13" width="14" height="14" rx="3" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/><circle cx="17" cy="20" r="3" fill="#fff"/>',
+    'rocket': '<path d="M20 7l6 11-6 13-6-13z" fill="#f97316" stroke="#27272a" stroke-width="2"/>',
+    'rocket-mug': '<path d="M20 7l5 9h-2v12h-6V16h-2z" fill="#ef4444" stroke="#27272a" stroke-width="2"/>',
+    'flame': '<path d="M20 8c5 6 8 10 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#ef4444"/>',
+    'ice': '<rect x="10" y="10" width="20" height="20" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>',
+    'clock': '<circle cx="20" cy="20" r="11" fill="#fff" stroke="#27272a" stroke-width="2"/><path d="M20 13v7l5 3" fill="none" stroke="#27272a" stroke-width="2"/>',
+    'sprout': '<path d="M20 30V18M20 20c-5 0-8-4-8-8 5 0 8 3 8 8zm0-2c5 0 8-4 8-8-5 0-8 3-8 8z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>',
+  };
+  const FALLBACK = '<rect x="9" y="9" width="22" height="22" rx="6" fill="#e4e4e7" stroke="#52525b" stroke-width="2"/>';
+  const renderMiniSvg = (key) => '<svg class="guide-mini-svg" viewBox="0 0 40 40" aria-hidden="true">' + (SHAPES[key] || FALLBACK) + '</svg>';
+
+  const backdrop = document.getElementById('inputGuideModalBackdrop');
+  const listEl = document.getElementById('inputGuideList');
+  if (!backdrop || !listEl) return;
+
+  let filter = 'all';
+  const renderList = () => {
+    const items = filter === 'basic' ? GUIDE_PATTERNS.filter((p) => p.isBasic) : GUIDE_PATTERNS;
+    listEl.innerHTML = items.map((p) => {
+      const op = p.op === 'minus' ? '−' : '×';
+      const [a, b, c] = p.formula;
+      return '<div class="guide-pattern-card">' +
+        '<div class="guide-pattern-head"><strong>' + p.name + '</strong><span class="guide-pattern-cat">' + p.category + '</span></div>' +
+        '<p class="guide-pattern-desc">' + p.desc + '</p>' +
+        '<div class="guide-formula-row">' +
+          renderMiniSvg(a) + '<span class="guide-formula-op">' + op + '</span>' +
+          renderMiniSvg(b) + '<span class="guide-formula-op">=</span>' +
+          renderMiniSvg(c) +
+        '</div>' +
+      '</div>';
+    }).join('');
+  };
+
+  const setOpen = (open) => {
+    backdrop.classList.toggle('is-open', open);
+    if (open) renderList();
+  };
+
+  document.getElementById('closeInputGuideModalBtn')?.addEventListener('click', () => setOpen(false));
+  document.getElementById('doneInputGuideModalBtn')?.addEventListener('click', () => setOpen(false));
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && backdrop.classList.contains('is-open')) setOpen(false); });
+
+  backdrop.querySelectorAll('[data-guide-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filter = btn.dataset.guideFilter;
+      backdrop.querySelectorAll('[data-guide-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+      renderList();
+    });
+  });
+
+  window.openInputGuideModal = () => setOpen(true);
+})();
+/* __INPUT_GUIDE_MODAL_JS_END__ */
+</script>
 </body>
 </html>
