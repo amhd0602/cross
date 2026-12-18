@@ -3536,10 +3536,68 @@
     'sky-mug': '<rect x="10" y="13" width="14" height="14" rx="3" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/><circle cx="17" cy="20" r="3" fill="#fff"/>',
     'rocket': '<path d="M20 7l6 11-6 13-6-13z" fill="#f97316" stroke="#27272a" stroke-width="2"/>',
     'rocket-mug': '<path d="M20 7l5 9h-2v12h-6V16h-2z" fill="#ef4444" stroke="#27272a" stroke-width="2"/>',
-    'flame': '<path d="M20 8c5 6 8 10 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#ef4444"/>',
-    'ice': '<rect x="10" y="10" width="20" height="20" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>',
+
+    // scale: 大きさを変える
+    'scale-arrow': '<path d="M10 27L29 11M22 11h7v7M17 27h-7v-7" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+    'giant-mug': '<rect x="6" y="9" width="21" height="22" rx="4" fill="#a855f7" stroke="#4c1d95" stroke-width="2.2"/><path d="M27 14h5a4 4 0 0 1 0 9h-5" fill="none" stroke="#4c1d95" stroke-width="2.2"/>',
+
+    // mechanism: 仕組み・機能を転用する
+    'stage-step': '<path d="M8 29h8v-7h8v-7h8" fill="none" stroke="#0f766e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    'stage-mug': '<rect x="10" y="11" width="14" height="13" rx="3" fill="#14b8a6" stroke="#134e4a" stroke-width="2"/><path d="M24 14h4a2.5 2.5 0 0 1 0 5h-4" fill="none" stroke="#134e4a" stroke-width="2"/><rect x="7" y="27" width="26" height="4" rx="2" fill="#0f766e"/>',
+
+    // complement: 弱点を補い合う
+    'tilt-mug': '<g transform="rotate(-18 20 20)"><rect x="10" y="13" width="14" height="14" rx="3" fill="#fbbf24" stroke="#78350f" stroke-width="2"/><path d="M24 16h4a3 3 0 0 1 0 6h-4" fill="none" stroke="#78350f" stroke-width="2"/></g>',
+    'ring': '<circle cx="20" cy="20" r="10" fill="none" stroke="#16a34a" stroke-width="4.5"/>',
+    'steady-mug': '<rect x="10" y="11" width="14" height="13" rx="3" fill="#86efac" stroke="#14532d" stroke-width="2"/><path d="M24 14h4a2.5 2.5 0 0 1 0 5h-4" fill="none" stroke="#14532d" stroke-width="2"/><rect x="8" y="27" width="24" height="4" rx="2" fill="#16a34a"/>',
+
+    // bundle: 手間を1つにまとめる
+    'dots': '<circle cx="10" cy="20" r="3.5" fill="#52525b"/><circle cx="20" cy="20" r="3.5" fill="#52525b"/><circle cx="30" cy="20" r="3.5" fill="#52525b"/>',
+    'arrow-one': '<path d="M8 20h21M23 13l7 7-7 7" fill="none" stroke="#0284c7" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    'button-mug': '<rect x="9" y="12" width="16" height="16" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/><circle cx="17" cy="20" r="4.5" fill="#0284c7"/>',
+
+    // stage: 舞台を変える
+    'moon': '<path d="M25 10a11 11 0 1 0 5 20.8A10 10 0 0 1 25 10z" fill="#facc15" stroke="#854d0e" stroke-width="1.8"/>',
+    'space-mug': '<rect x="6" y="7" width="28" height="26" rx="6" fill="#1e1b4b"/><rect x="11" y="14" width="12" height="12" rx="2.5" fill="#c4b5fd" stroke="#f8fafc" stroke-width="1.6"/><circle cx="29" cy="13" r="2" fill="#fde047"/>',
+
+    // era: 時代・時間を変える
     'clock': '<circle cx="20" cy="20" r="11" fill="#fff" stroke="#27272a" stroke-width="2"/><path d="M20 13v7l5 3" fill="none" stroke="#27272a" stroke-width="2"/>',
     'sprout': '<path d="M20 30V18M20 20c-5 0-8-4-8-8 5 0 8 3 8 8zm0-2c5 0 8-4 8-8-5 0-8 3-8 8z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>',
+    'era-clock': '<circle cx="20" cy="20" r="11" fill="#dcfce7" stroke="#15803d" stroke-width="2.2"/><path d="M20 13v7l5 3" fill="none" stroke="#15803d" stroke-width="2.2"/>',
+
+    // audience: 使う人を変える
+    'person': '<circle cx="20" cy="12" r="5" fill="#3f3f46"/><path d="M9 31c1-6 5-10 11-10s10 4 11 10z" fill="#71717a"/>',
+    'target': '<circle cx="20" cy="20" r="11" fill="none" stroke="#e11d48" stroke-width="2.4"/><circle cx="20" cy="20" r="4.5" fill="#e11d48"/>',
+    'fit-mug': '<rect x="12" y="15" width="11" height="12" rx="4.5" fill="#fda4af" stroke="#9f1239" stroke-width="2"/><path d="M23 18h3a2.5 2.5 0 0 1 0 5h-3" fill="none" stroke="#9f1239" stroke-width="2"/>',
+
+    // swap-inner: 中身を入れ替える
+    'frame': '<rect x="8" y="8" width="24" height="24" rx="4" fill="none" stroke="#27272a" stroke-width="2.6" stroke-dasharray="5 3"/>',
+    'inner-alt': '<polygon points="20,9 31,28 9,28" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>',
+    'swapped-frame': '<rect x="8" y="8" width="24" height="24" rx="4" fill="#fef3c7" stroke="#27272a" stroke-width="2.4"/><polygon points="20,12 27,26 13,26" fill="#d97706"/>',
+
+    // tone: 雰囲気・口調を移す
+    'bubble': '<path d="M8 12a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H16l-6 5v-5a4 4 0 0 1-2-4z" fill="#f4f4f5" stroke="#27272a" stroke-width="2"/>',
+    'spark': '<path d="M20 7l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ec4899"/>',
+    'toned-bubble': '<path d="M8 12a4 4 0 0 1 4-4h16a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H16l-6 5v-5a4 4 0 0 1-2-4z" fill="#fce7f3" stroke="#be185d" stroke-width="2"/><circle cx="20" cy="18" r="3" fill="#ec4899"/>',
+
+    // wordplay: 言葉でつなぐ
+    'wave': '<path d="M6 20c3.5-7 7-7 10.5 0s7 7 10.5 0 4.5-5 7-3" fill="none" stroke="#6366f1" stroke-width="2.8" stroke-linecap="round"/>',
+    'link': '<rect x="7" y="14" width="13" height="12" rx="6" fill="none" stroke="#27272a" stroke-width="2.6"/><rect x="20" y="14" width="13" height="12" rx="6" fill="none" stroke="#6366f1" stroke-width="2.6"/>',
+    'linked-wave': '<circle cx="13" cy="20" r="6" fill="#e0e7ff" stroke="#4338ca" stroke-width="2.2"/><circle cx="27" cy="20" r="6" fill="#c7d2fe" stroke="#4338ca" stroke-width="2.2"/><path d="M19 20h2" stroke="#4338ca" stroke-width="2.6"/>',
+
+    // gap: ギャップをぶつける
+    'flame': '<path d="M20 8c5 6 8 10 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z" fill="#ef4444"/>',
+    'ice': '<rect x="10" y="10" width="20" height="20" rx="4" fill="#38bdf8" stroke="#0284c7" stroke-width="2"/>',
+    'contrast-mug': '<path d="M20 11h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6z" fill="#38bdf8"/><path d="M20 11h-8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8z" fill="#ef4444"/><path d="M28 16h4a3 3 0 0 1 0 6h-4" fill="none" stroke="#27272a" stroke-width="2"/>',
+
+    // subtract: 引き算する
+    'full-mug': '<rect x="9" y="12" width="16" height="16" rx="3" fill="#a1a1aa" stroke="#27272a" stroke-width="2"/><path d="M25 15h5a3 3 0 0 1 0 6h-5" fill="none" stroke="#27272a" stroke-width="2"/><circle cx="17" cy="20" r="3" fill="#27272a"/>',
+    'part': '<circle cx="20" cy="20" r="7" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="4 3"/>',
+    'core-mug': '<rect x="11" y="13" width="14" height="14" rx="3" fill="#18181b"/><path d="M25 16h3a2.5 2.5 0 0 1 0 5h-3" fill="none" stroke="#18181b" stroke-width="2"/>',
+
+    // third: 合うモノを作る
+    'mug-rocket': '<rect x="7" y="15" width="11" height="11" rx="2" fill="#ef4444"/><path d="M26 9l5 9-5 12-5-12z" fill="#f97316"/>',
+    'bridge': '<path d="M6 27c3-12 25-12 28 0" fill="none" stroke="#0d9488" stroke-width="3.2" stroke-linecap="round"/><path d="M6 27h28" stroke="#134e4a" stroke-width="2.2"/>',
+    'coaster': '<ellipse cx="20" cy="23" rx="13" ry="6" fill="#ccfbf1" stroke="#0f766e" stroke-width="2.4"/><rect x="13" y="12" width="14" height="10" rx="2" fill="#14b8a6" stroke="#134e4a" stroke-width="1.8"/>',
   };
   const FALLBACK = '<rect x="9" y="9" width="22" height="22" rx="6" fill="#e4e4e7" stroke="#52525b" stroke-width="2"/>';
   const renderMiniSvg = (key) => '<svg class="guide-mini-svg" viewBox="0 0 40 40" aria-hidden="true">' + (SHAPES[key] || FALLBACK) + '</svg>';
