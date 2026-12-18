@@ -3623,13 +3623,39 @@
 <script>
 /* __INPUT_GUIDE_LINK_JS_START__ */
 (() => {
-  const link = document.getElementById('inputGuideHelpLink');
-  if (!link) return;
-  link.addEventListener('click', (e) => {
-    e.preventDefault();
+  const openModal = () => {
+    const backdrop = document.getElementById('inputGuideModalBackdrop');
     if (typeof window.openInputGuideModal === 'function') {
       window.openInputGuideModal();
     }
+    if (backdrop) {
+      backdrop.classList.add('is-open');
+      backdrop.style.display = 'flex';
+    }
+  };
+
+  const closeModal = () => {
+    const backdrop = document.getElementById('inputGuideModalBackdrop');
+    if (!backdrop) return;
+    backdrop.classList.remove('is-open');
+    backdrop.style.display = 'none';
+  };
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('#inputGuideHelpLink, [data-open-input-guide]');
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      openModal();
+      return;
+    }
+    if (e.target.closest('#closeInputGuideModalBtn, #doneInputGuideModalBtn') || e.target.id === 'inputGuideModalBackdrop') {
+      closeModal();
+    }
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
   });
 })();
 /* __INPUT_GUIDE_LINK_JS_END__ */
