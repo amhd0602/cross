@@ -4092,24 +4092,35 @@
 
 
 
+
 <style id="cross-phase-label-style">
 [data-cross-phase="generating-popup"] {
-  background: #e0f2fe !important;
-  background-color: #e0f2fe !important;
-  border-color: #38bdf8 !important;
+  background: #1f3f9e !important;
+  background-color: #1f3f9e !important;
+  border-color: #3b63d1 !important;
+  color: #f8fafc !important;
+}
+[data-cross-phase="generating-popup"] *:not([role="progressbar"]):not(progress):not([class*="progress-fill"]) {
+  color: #f8fafc !important;
+}
+[data-cross-phase="generating-popup"] svg {
+  color: #f8fafc !important;
+  fill: currentColor !important;
 }
 [data-cross-phase="generating"] {
-  background: #e0f2fe !important;
-  background-color: #e0f2fe !important;
-  border-color: #38bdf8 !important;
-  color: #0369a1 !important;
+  background: #1f3f9e !important;
+  background-color: #1f3f9e !important;
+  border-color: #3b63d1 !important;
+  color: #f8fafc !important;
 }
 </style>
 
 <script id="cross-phase-label-script">
 (() => {
   const FLAG_KEY = '__crossGeneratingPhase';
-  const POPUP_BG = '#e0f2fe';
+  const POPUP_BG = '#1f3f9e';
+  const POPUP_BORDER = '#3b63d1';
+  const POPUP_TEXT = '#f8fafc';
   window[FLAG_KEY] = window[FLAG_KEY] || false;
 
   const clearStalePopups = (keepEl) => {
@@ -4119,6 +4130,7 @@
       node.style.removeProperty('background');
       node.style.removeProperty('background-color');
       node.style.removeProperty('border-color');
+      node.style.removeProperty('color');
     });
   };
 
@@ -4159,8 +4171,15 @@
       popup.dataset.crossPhase = 'generating-popup';
       popup.style.setProperty('background', POPUP_BG, 'important');
       popup.style.setProperty('background-color', POPUP_BG, 'important');
-      popup.style.setProperty('border-color', '#38bdf8', 'important');
+      popup.style.setProperty('border-color', POPUP_BORDER, 'important');
+      popup.style.setProperty('color', POPUP_TEXT, 'important');
     }
+
+    el.dataset.crossPhase = 'generating';
+    el.style.setProperty('background', POPUP_BG, 'important');
+    el.style.setProperty('background-color', POPUP_BG, 'important');
+    el.style.setProperty('border-color', POPUP_BORDER, 'important');
+    el.style.setProperty('color', POPUP_TEXT, 'important');
   };
 
   const syncLabels = () => {
