@@ -3879,47 +3879,42 @@
   let observer = null;
 
   const findModal = () => {
-    const inputs = [...document.querySelectorAll('input')];
-    const addInput = inputs.find((el) => (el.placeholder || '').includes('要素を追加'));
+    const addInput = [...document.querySelectorAll('input')].find((el) =>
+      (el.placeholder || '').includes('要素を追加')
+    );
     if (!addInput) return null;
-
     let cur = addInput.parentElement;
     for (let i = 0; i < 10 && cur; i += 1) {
-      if ((cur.textContent || '').includes('抽出要素の確認・取捨選択')) {
-        return cur;
-      }
+      if ((cur.textContent || '').includes('抽出要素の確認・取捨選択')) return cur;
       cur = cur.parentElement;
     }
     return null;
   };
 
-  const stripCheck = (text) => (text || '').replace(/^s*✓s*/, '').trim();
-  const isChipChecked = (btn) => {
-    const t = (btn.textContent || '').trim();
-    if (t.startsWith('✓')) return true;
-    return btn.getAttribute('aria-pressed') === 'true' || btn.dataset.checked === 'true';
-  };
+  const normalizeText = (text) => (text || '').replace(/^s*✓s*/, '').replace(/s+/g, ' ').trim();
+  const hasCheckMark = (btn) => (btn.textContent || '').trim().startsWith('✓');
 
-  const getChips = (section) =>
+  const getChipButtons = (section) =>
     [...section.querySelectorAll('button')].filter((b) => {
       if (b.classList.contains(BTN_CLASS)) return false;
       const t = (b.textContent || '').trim();
       if (!t || t.startsWith('+ 追加') || t === 'キャンセル' || t.includes('OK')) return false;
-      return t.startsWith('✓') || b.hasAttribute('aria-pressed') || b.dataset.checked !== undefined;
+      return hasCheckMark(b) || b.dataset.crossChip === '1';
     });
 
   const findSections = (modal) => {
-    const result = [];
     const addInputs = [...modal.querySelectorAll('input')].filter((el) =>
       (el.placeholder || '').includes('要素を追加')
     );
-
+    const result = [];
     addInputs.forEach((input, idx) => {
       const ph = input.placeholder || '';
       const key = ph.includes('画像B') || idx === 1 ? 'B' : 'A';
       let section = input.parentElement;
       for (let i = 0; i < 6 && section && section !== modal; i += 1) {
-        if (getChips(section).length > 0) {
+        const chips = getChipButtons(section);
+        if (chips.length > 0) {
+          chips.forEach((c) => { c.dataset.crossChip = '1'; });
           result.push({ key, section, input });
           break;
         }
@@ -3927,6 +3922,22 @@
       }
     });
     return result;
+  };
+
+  const clickChipsSequentially = (chips, onDone) => {
+    let i = 0;
+    const step = () => {
+      if (i < chips.length) {
+        const chip = chips[i++];
+        if (chip && chip.isConnected) {
+          chip.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        }
+        requestAnimationFrame(step);
+      } else if (onDone) {
+        setTimeout(onDone, 60);
+      }
+    };
+    step();
   };
 
   const sync = () => {
@@ -3940,7 +3951,7 @@
       if (!modal) return;
 
       findSections(modal).forEach(({ key, section, input }) => {
-        const chips = getChips(section);
+        const chips = getChipButtons(section);
         if (chips.length === 0) return;
 
         const anchor = input.closest('form, .flex, div') || input;
@@ -3952,38 +3963,58 @@
           btn.type = 'button';
           btn.className = BTN_CLASS;
           btn.dataset.key = key;
+          btn.dataset.mode = 'clear';
           btn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
 
-            const currentChips = getChips(section);
-            if (btn.dataset.mode === 'restore' && snapshots[key]?.length) {
+            const currentChips = getChipButtons(section);
+            if (btn.dataset.mode === 'restore' && Array.isArray(snapshots[key]) && snapshots[key].length > 0) {
               const wanted = new Set(snapshots[key]);
-              currentChips.forEach((chip) => {
-                if (wanted.has(stripCheck(chip.textContent)) && !isChipChecked(chip)) {
-                  chip.click();
+              const targets = currentChips.filter(
+                (chip) => wanted.has(normalizeText(chip.textContent)) && !hasCheckMark(chip)
+              );
+              btn.disabled = true;
+              clickChipsSequentially(targets, () => {
+                snapshots[key] = null;
+                btn.dataset.mode = 'clear';
+                schedule();
+              });
+            } else {
+              const checked = currentChips.filter(hasCheckMark);
+              if (checked.length === 0) return;
+              snapshots[key] = checked.map((chip) => normalizeText(chip.textContent));
+              btn.disabled = true;
+              clickChipsSequentially(checked, () => {
+                const remaining = getChipButtons(section).filter(hasCheckMark).length;
+                if (remaining === 0) {
+                  btn.dataset.mode = 'restore';
+                  btn.textContent = '元に戻す';
+                  btn.disabled = false;
+                } else {
+                  snapshots[key] = null;
+                  btn.dataset.mode = 'clear';
+                  schedule();
                 }
               });
-              snapshots[key] = null;
-            } else {
-              const checked = currentChips.filter(isChipChecked);
-              snapshots[key] = checked.map((chip) => stripCheck(chip.textContent));
-              checked.forEach((chip) => chip.click());
             }
-            schedule();
           });
           anchor.parentElement.insertBefore(btn, anchor);
         }
 
-        const checkedCount = chips.filter(isChipChecked).length;
-        const snap = snapshots[key];
-        if (snap && snap.length > 0 && checkedCount === 0) {
-          btn.textContent = '元に戻す';
+        const checkedCount = chips.filter(hasCheckMark).length;
+        const hasSnapshot = Array.isArray(snapshots[key]) && snapshots[key].length > 0;
+
+        if (hasSnapshot && checkedCount === 0) {
           btn.dataset.mode = 'restore';
+          btn.textContent = '元に戻す';
+          btn.disabled = false;
+        } else if (btn.dataset.mode === 'restore' && hasSnapshot && checkedCount > 0) {
+          btn.textContent = '元に戻す';
           btn.disabled = false;
         } else {
-          btn.textContent = 'すべて外す';
           btn.dataset.mode = 'clear';
+          btn.textContent = 'すべて外す';
           btn.disabled = checkedCount === 0;
         }
       });
