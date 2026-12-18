@@ -1335,7 +1335,95 @@
         font-size: 18px;
       }
     }
-  </style>
+  
+/* __INPUT_GUIDE_MODAL_CSS_START__ */
+.guide-filter-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.guide-filter-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; cursor: pointer; font-size: 13px; }
+.guide-filter-btn.is-active { background: #0f172a; color: #fff; border-color: #0f172a; }
+.guide-pattern-list { display: grid; gap: 10px; max-height: 62vh; overflow-y: auto; }
+.guide-pattern-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; background: #fff; }
+.guide-pattern-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.guide-pattern-cat { font-size: 11px; color: #64748b; }
+.guide-pattern-desc { font-size: 13px; color: #475569; margin: 4px 0 10px; }
+.guide-formula-images { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.guide-formula-img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; flex: 0 0 auto; }
+.guide-formula-op { font-size: 15px; font-weight: 700; color: #475569; }
+/* __INPUT_GUIDE_MODAL_CSS_END__ */
+
+/* __INPUT_GUIDE_LINK_CSS_START__ */
+.input-guide-link-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 6px;
+}
+.input-guide-link {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 12px;
+  color: #71717a;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.input-guide-link:hover {
+  color: #18181b;
+}
+/* __INPUT_GUIDE_LINK_CSS_END__ */
+/* __CROSS_ANALYZING_CSS_START__ */
+.cross-progress-overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(6px);
+  z-index: 9999;
+}
+.cross-progress-overlay[hidden] {
+  display: none;
+}
+.cross-progress-card {
+  width: min(320px, 100%);
+  padding: 24px;
+  border-radius: 18px;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  text-align: center;
+}
+.cross-progress-percent {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+.cross-progress-label {
+  margin: 8px 0 14px;
+  font-size: 13px;
+  color: #475569;
+}
+.cross-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.cross-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: #0f172a;
+  transition: width 180ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cross-progress-fill { transition: none; }
+}
+/* __CROSS_ANALYZING_CSS_END__ */
+</style>
 </head>
 <body>
   <div class="app-shell">
@@ -1480,6 +1568,7 @@
             <button type="button" class="goal-preset-chip" data-goal="1年後の新商品">新商品</button>
             <button type="button" class="goal-preset-chip" data-goal="10年後の未来">10年後の未来</button>
           </div>
+          <div class="input-guide-link-wrap"><button type="button" id="inputGuideHelpLink" class="input-guide-link">入力方法がわからない</button></div>
         </div>
       </section>
 
@@ -1678,6 +1767,27 @@
       </div>
     </div>
   </div>
+<!-- __INPUT_GUIDE_MODAL_HTML_START__ -->
+<div class="share-modal-backdrop" id="inputGuideModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="inputGuideModalTitle">
+  <div class="share-modal" style="max-width: 640px;">
+    <div class="share-modal-header">
+      <h2 id="inputGuideModalTitle" class="share-modal-title">掛け合わせ入力ガイド（15パターン）</h2>
+      <button type="button" id="closeInputGuideModalBtn" class="share-modal-close" aria-label="閉じる">×</button>
+    </div>
+    <div class="share-modal-body">
+      <div class="guide-filter-row">
+        <button type="button" class="guide-filter-btn is-active" data-guide-filter="basic">基本6つ</button>
+        <button type="button" class="guide-filter-btn" data-guide-filter="all">すべて（15）</button>
+      </div>
+      <div id="inputGuideList" class="guide-pattern-list"></div>
+    </div>
+    <div class="share-modal-footer">
+      <button type="button" id="doneInputGuideModalBtn" class="btn-primary">閉じる</button>
+    </div>
+  </div>
+</div>
+<!-- __INPUT_GUIDE_MODAL_HTML_END__ -->
+
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -3449,5 +3559,291 @@
       </div>
     </div>
   </div>
+
+<script>
+/* __INPUT_GUIDE_MODAL_JS_START__ */
+(() => {
+  const GUIDE_PATTERNS = [
+    { id: 'merge', category: '1. 形・見た目を変える', name: '合体させる', desc: '形や機能を1つに合わせる', isBasic: true, op: 'times', items: ['赤いマグカップ', 'ロケット', 'ロケット型のマグカップ'] },
+    { id: 'skin', category: '1. 形・見た目を変える', name: '見た目だけ借りる', desc: '素材や柄・デザインを移す', isBasic: true, op: 'times', items: ['マグカップ', '空模様', '空模様のマグカップ'] },
+    { id: 'scale', category: '1. 形・見た目を変える', name: '大きさを変える', desc: '巨大化・ミニ化で面白くする', isBasic: false, op: 'times', items: ['マグカップ', '拡大矢印', '巨大マグカップ'] },
+    { id: 'mechanism', category: '2. 仕組み・役割を変える', name: '仕組み・機能を転用する', desc: '構造やルールを他方に転用する', isBasic: false, op: 'times', items: ['階段ステップ', 'マグカップ', '段差付きマグカップ'] },
+    { id: 'complement', category: '2. 仕組み・役割を変える', name: '弱点を補い合う', desc: '得意なことで不足を補う', isBasic: false, op: 'times', items: ['傾くマグカップ', '支えリング', '安定マグカップ'] },
+    { id: 'bundle', category: '2. 仕組み・役割を変える', name: '手間を1つにまとめる', desc: '流れや工程をキュッと短縮する', isBasic: false, op: 'times', items: ['3つの工程', 'ワンプッシュ矢印', 'ボタン式マグカップ'] },
+    { id: 'stage', category: '3. 舞台・相手を変える', name: '舞台を変える', desc: '普段と違う場所・環境に置く', isBasic: true, op: 'times', items: ['マグカップ', '宇宙・月', '無重力マグカップ'] },
+    { id: 'era', category: '3. 舞台・相手を変える', name: '時代・時間を変える', desc: '過去・未来・季節を変える', isBasic: false, op: 'times', items: ['時計', '芽生え', '季節の時計'] },
+    { id: 'audience', category: '3. 舞台・相手を変える', name: '使う人を変える', desc: '別の層・相手向けに作り変える', isBasic: false, op: 'times', items: ['人物', 'ターゲット', '子ども用マグカップ'] },
+    { id: 'swap-inner', category: '4. 枠組み・言葉を変える', name: '中身を入れ替える', desc: '型や枠組みを残して中身を変更する', isBasic: true, op: 'times', items: ['枠フレーム', '別の中身', '差し替えフレーム'] },
+    { id: 'tone', category: '4. 枠組み・言葉を変える', name: '雰囲気・口調を移す', desc: 'トーンや話し方を当てはめる', isBasic: false, op: 'times', items: ['吹き出し', 'きらめき', '敬語・丁寧吹き出し'] },
+    { id: 'wordplay', category: '4. 枠組み・言葉を変える', name: '言葉でつなぐ', desc: '言葉の響きイメージで遊ぶ', isBasic: false, op: 'times', items: ['波', '鎖リンク', 'ダジャレ連携リング'] },
+    { id: 'gap', category: '5. ズラす・引き算する', name: 'ギャップをぶつける', desc: '真逆の性質を同居させる', isBasic: true, op: 'times', items: ['炎', '氷', '温冷マグカップ'] },
+    { id: 'subtract', category: '5. ズラす・引き算する', name: '引き算する', desc: '余計な要素を削って尖らせる', isBasic: false, op: 'minus', items: ['全部入りマグカップ', '取っ手・装飾', '芯だけマグカップ'] },
+    { id: 'third', category: '6. 第三のモノを作る', name: '合うモノを作る', desc: '両方に合う第三のアイテムを設計する', isBasic: true, op: 'times', items: ['マグカップとロケット', '橋渡し', '専用コースター'] },
+  ];
+
+  const ASSET_BASE = '/guide';
+  const fallbackCache = new Map();
+
+  const makeFallbackDataUrl = (label, slot) => {
+    const key = slot + ':' + label;
+    if (fallbackCache.has(key)) return fallbackCache.get(key);
+    const canvas = document.createElement('canvas');
+    canvas.width = 140;
+    canvas.height = 140;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, 140, 140);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(5, 5, 130, 130);
+    ctx.fillStyle = '#334155';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(slot, 70, 44);
+    ctx.font = '12px sans-serif';
+    ctx.fillText(label.slice(0, 10), 70, 86);
+    const url = canvas.toDataURL('image/png');
+    fallbackCache.set(key, url);
+    return url;
+  };
+
+  const renderImg = (patternId, slot, label) => {
+    const staticSrc = ASSET_BASE + '/' + patternId + '-' + slot.toLowerCase() + '.png';
+    const fallbackSrc = makeFallbackDataUrl(label, slot);
+    return (
+      '<img class="guide-formula-img" src="' + staticSrc + '" alt="' + label + '" loading="lazy" ' +
+      'data-fallback="' + fallbackSrc + '" />'
+    );
+  };
+
+  let currentFilter = 'basic';
+  const getListEl = () => document.getElementById('inputGuideList');
+  const getBackdrop = () => document.getElementById('inputGuideModalBackdrop');
+
+  const syncFilterButtons = (backdrop) => {
+    if (!backdrop) return;
+    backdrop.querySelectorAll('[data-guide-filter]').forEach((btn) => {
+      btn.classList.toggle('is-active', btn.dataset.guideFilter === currentFilter);
+    });
+  };
+
+  const renderList = () => {
+    const listEl = getListEl();
+    if (!listEl) return;
+    const items = currentFilter === 'all' ? GUIDE_PATTERNS : GUIDE_PATTERNS.filter((p) => p.isBasic);
+    listEl.innerHTML = items.map((p) => {
+      const op = p.op === 'minus' ? '−' : '×';
+      const [a, b, c] = p.items;
+      return (
+        '<div class="guide-pattern-card">' +
+          '<div class="guide-pattern-head"><strong>' + p.name + '</strong><span class="guide-pattern-cat">' + p.category + '</span></div>' +
+          '<p class="guide-pattern-desc">' + p.desc + '</p>' +
+          '<div class="guide-formula-images">' +
+            renderImg(p.id, 'A', a) +
+            '<span class="guide-formula-op">' + op + '</span>' +
+            renderImg(p.id, 'B', b) +
+            '<span class="guide-formula-op">=</span>' +
+            renderImg(p.id, 'C', c) +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+    syncFilterButtons(getBackdrop());
+  };
+
+  const setOpen = (open) => {
+    const backdrop = getBackdrop();
+    if (!backdrop) return;
+    backdrop.classList.toggle('is-open', open);
+    backdrop.style.display = open ? 'flex' : 'none';
+    if (open) renderList();
+  };
+
+  window.openInputGuideModal = () => setOpen(true);
+
+  document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (!img.classList.contains('guide-formula-img')) return;
+    if (img.dataset.fbDone === '1' || !img.dataset.fallback) return;
+    img.dataset.fbDone = '1';
+    img.src = img.dataset.fallback;
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    const filterBtn = e.target.closest('[data-guide-filter]');
+    if (filterBtn) {
+      currentFilter = filterBtn.dataset.guideFilter === 'all' ? 'all' : 'basic';
+      renderList();
+      return;
+    }
+    if (e.target.closest('#closeInputGuideModalBtn, #doneInputGuideModalBtn')) {
+      setOpen(false);
+      return;
+    }
+    const backdrop = getBackdrop();
+    if (backdrop && e.target === backdrop) setOpen(false);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setOpen(false);
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', renderList, { once: true });
+  } else {
+    renderList();
+  }
+})();
+/* __INPUT_GUIDE_MODAL_JS_END__ */
+</script>
+
+<script>
+/* __INPUT_GUIDE_LINK_JS_START__ */
+(() => {
+  const openModal = () => {
+    const backdrop = document.getElementById('inputGuideModalBackdrop');
+    if (typeof window.openInputGuideModal === 'function') {
+      window.openInputGuideModal();
+    }
+    if (backdrop) {
+      backdrop.classList.add('is-open');
+      backdrop.style.display = 'flex';
+    }
+  };
+
+  const closeModal = () => {
+    const backdrop = document.getElementById('inputGuideModalBackdrop');
+    if (!backdrop) return;
+    backdrop.classList.remove('is-open');
+    backdrop.style.display = 'none';
+  };
+
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('#inputGuideHelpLink, [data-open-input-guide]');
+    if (trigger) {
+      e.preventDefault();
+      e.stopPropagation();
+      openModal();
+      return;
+    }
+    if (e.target.closest('#closeInputGuideModalBtn, #doneInputGuideModalBtn') || e.target.id === 'inputGuideModalBackdrop') {
+      closeModal();
+    }
+  }, true);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+  });
+})();
+/* __INPUT_GUIDE_LINK_JS_END__ */
+</script>
+<!-- __CROSS_ANALYZING_HTML_START__ -->
+<div id="crossAnalyzingOverlay" class="cross-progress-overlay" hidden aria-live="polite">
+  <div class="cross-progress-card">
+    <div id="crossProgressPercent" class="cross-progress-percent">0%</div>
+    <p id="crossProgressLabel" class="cross-progress-label">画像を分析中</p>
+    <div class="cross-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div id="crossProgressFill" class="cross-progress-fill"></div>
+    </div>
+  </div>
+</div>
+<!-- __CROSS_ANALYZING_HTML_END__ -->
+<script>
+/* __CROSS_ANALYZING_JS_START__ */
+(() => {
+  const createController = () => {
+    const overlay = document.getElementById('crossAnalyzingOverlay');
+    const percentEl = document.getElementById('crossProgressPercent');
+    const labelEl = document.getElementById('crossProgressLabel');
+    const fillEl = document.getElementById('crossProgressFill');
+    const trackEl = overlay?.querySelector('.cross-progress-track');
+
+    let timer = null;
+    let current = 0;
+
+    const setProgress = (value, label) => {
+      current = Math.max(0, Math.min(100, Math.round(value)));
+      if (percentEl) percentEl.textContent = current + '%';
+      if (fillEl) fillEl.style.width = current + '%';
+      if (trackEl) trackEl.setAttribute('aria-valuenow', String(current));
+      if (label && labelEl) labelEl.textContent = label;
+    };
+
+    const start = () => {
+      if (!overlay) return;
+      clearInterval(timer);
+      overlay.hidden = false;
+      setProgress(4, '画像を分析中');
+
+      timer = setInterval(() => {
+        if (current >= 94) return;
+        const step = current < 40 ? 6 : current < 75 ? 3 : 1;
+        setProgress(current + step, '画像を分析中');
+      }, 220);
+    };
+
+    const finish = async () => {
+      if (!overlay) return;
+      clearInterval(timer);
+      setProgress(100, '画像を分析中');
+      await new Promise((r) => setTimeout(r, 220));
+      overlay.hidden = true;
+    };
+
+    const fail = (message = '画像を分析中') => {
+      if (!overlay) return;
+      clearInterval(timer);
+      if (labelEl) labelEl.textContent = message;
+      setTimeout(() => {
+        overlay.hidden = true;
+      }, 700);
+    };
+
+    return { start, finish, fail, setProgress };
+  };
+
+  window.crossProgress = createController();
+
+  if (!window.__crossProgressFetchPatched) {
+    window.__crossProgressFetchPatched = true;
+    const origFetch = window.fetch.bind(window);
+    let activeRequests = 0;
+
+    window.fetch = async (...args) => {
+      const reqUrl = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
+      const isCrossGen = reqUrl.includes('/api/cross-generate');
+      if (isCrossGen) {
+        if (activeRequests === 0) window.crossProgress.start();
+        activeRequests += 1;
+      }
+      try {
+        const res = await origFetch(...args);
+        if (isCrossGen) {
+          activeRequests = Math.max(0, activeRequests - 1);
+          if (activeRequests === 0) {
+            if (res.ok) {
+              await window.crossProgress.finish();
+            } else {
+              window.crossProgress.fail('生成に失敗しました');
+            }
+          }
+        }
+        return res;
+      } catch (err) {
+        if (isCrossGen) {
+          activeRequests = Math.max(0, activeRequests - 1);
+          if (activeRequests === 0) {
+            window.crossProgress.fail('通信エラーが発生しました');
+          }
+        }
+        throw err;
+      }
+    };
+  }
+})();
+/* __CROSS_ANALYZING_JS_END__ */
+</script>
 </body>
 </html>
