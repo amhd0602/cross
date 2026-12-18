@@ -3894,24 +3894,40 @@
     return null;
   };
 
-  const normalizeText = (text) => (text || '').replace(/^s*✓s*/, '').replace(/s+/g, ' ').trim();
-  const hasCheckMark = (btn) => (btn.textContent || '').trim().startsWith('✓');
+  const normalizeText = (text) =>
+    (text || '')
+      .replace(/^s*[✓✔＋+]s*/, '')
+      .replace(/s+/g, ' ')
+      .trim();
 
-  const isNonChipButton = (btn) => {
-    if (btn.classList.contains(BTN_CLASS)) return true;
+  const isChipChecked = (btn) => {
     const t = (btn.textContent || '').trim();
-    if (!t) return true;
-    if (t.startsWith('+ 追加') || t === 'キャンセル' || t.includes('OK') || t === 'すべて外す' || t === '元に戻す') {
+    if (t.startsWith('✓') || t.startsWith('✔')) return true;
+    if (btn.getAttribute('aria-pressed') === 'true') return true;
+    if (btn.dataset.checked === 'true' || btn.dataset.selected === 'true') return true;
+    const cls = typeof btn.className === 'string' ? btn.className : '';
+    if (/(active|selected|checked)/.test(cls) && !t.startsWith('＋') && !t.startsWith('+')) {
       return true;
     }
     return false;
   };
 
+  const isNonChipButton = (btn) => {
+    if (btn.classList.contains(BTN_CLASS)) return true;
+    const t = (btn.textContent || '').trim();
+    if (!t) return true;
+    return (
+      t.startsWith('+ 追加') ||
+      t.startsWith('＋ 追加') ||
+      t === 'キャンセル' ||
+      t.includes('OK') ||
+      t === 'すべて外す' ||
+      t === '元に戻す'
+    );
+  };
+
   const getChipButtons = (section) =>
-    [...section.querySelectorAll('button')].filter((b) => {
-      if (isNonChipButton(b)) return false;
-      return hasCheckMark(b) || b.dataset.crossChip === '1';
-    });
+    [...section.querySelectorAll('button')].filter((b) => !isNonChipButton(b));
 
   const findSections = (modal) => {
     const addInputs = [...modal.querySelectorAll('input')].filter((el) =>
@@ -3925,7 +3941,6 @@
       for (let i = 0; i < 6 && section && section !== modal; i += 1) {
         const chips = getChipButtons(section);
         if (chips.length > 0) {
-          chips.forEach((c) => { c.dataset.crossChip = '1'; });
           result.push({ key, section, input });
           break;
         }
@@ -3935,10 +3950,8 @@
     return result;
   };
 
-  const getFreshSection = (key) => {
-    const modal = findModal();
-    if (!modal) return null;
-    return findSections(modal).find((s) => s.key === key) || null;
+  const fireClick = (el) => {
+    el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
   };
 
   const applyBtnUI = (btn, key, checkedCount) => {
@@ -3982,8 +3995,9 @@
             e.stopPropagation();
 
             const st = state[key];
-            const fresh = getFreshSection(key);
-            const currentChips = fresh ? getChipButtons(fresh.section) : getChipButtons(section);
+            const currentModal = findModal() || modal;
+            const sec = findSections(currentModal).find((s) => s.key === key)?.section || section;
+            const currentChips = getChipButtons(sec);
 
             if (st.mode === 'restore' && Array.isArray(st.snapshot) && st.snapshot.length > 0) {
               const counts = new Map();
@@ -3993,52 +4007,42 @@
               currentChips.forEach((chip) => {
                 const label = normalizeText(chip.textContent);
                 const left = counts.get(label) || 0;
-                if (left > 0 && !hasCheckMark(chip)) {
+                if (left > 0 && !isChipChecked(chip)) {
                   targets.push(chip);
                   counts.set(label, left - 1);
                 }
               });
 
-              st.lockUntil = Date.now() + 400;
-              targets.forEach((chip) => chip.click());
+              st.lockUntil = Date.now() + 500;
+              targets.forEach(fireClick);
 
               setTimeout(() => {
-                const afterChips = getFreshSection(key)?.section
-                  ? getChipButtons(getFreshSection(key).section)
-                  : getChipButtons(section);
-                const restoredCount = afterChips.filter(hasCheckMark).length;
-                if (restoredCount > 0 || targets.length === 0) {
-                  st.snapshot = null;
-                  st.mode = 'clear';
-                }
+                st.snapshot = null;
+                st.mode = 'clear';
                 schedule();
-              }, 120);
+              }, 160);
             } else {
-              const checked = currentChips.filter(hasCheckMark);
-              if (checked.length === 0) return;
+              const checked = currentChips.filter(isChipChecked);
+              const targets = checked.length > 0 ? checked : currentChips;
+              if (targets.length === 0) return;
 
-              st.snapshot = checked.map((chip) => normalizeText(chip.textContent));
+              st.snapshot = targets.map((chip) => normalizeText(chip.textContent));
               st.mode = 'restore';
-              st.lockUntil = Date.now() + 400;
+              st.lockUntil = Date.now() + 500;
               btn.textContent = '元に戻す';
               btn.disabled = false;
 
-              checked.forEach((chip) => chip.click());
-              setTimeout(schedule, 120);
+              targets.forEach(fireClick);
+              setTimeout(schedule, 160);
             }
           });
           anchor.parentElement.insertBefore(btn, anchor);
         }
 
-        const checkedCount = chips.filter(hasCheckMark).length;
+        const checkedCount = chips.filter(isChipChecked).length;
         if (now < state[key].lockUntil) {
           applyBtnUI(btn, key, checkedCount);
           return;
-        }
-
-        if (state[key].mode === 'restore' && checkedCount > 0) {
-          state[key].mode = 'clear';
-          state[key].snapshot = null;
         }
         applyBtnUI(btn, key, checkedCount);
       });
