@@ -3876,6 +3876,7 @@
   const snapshots = { A: null, B: null };
   let rafId = null;
   let busy = false;
+  let batching = false;
   let observer = null;
 
   const findModal = () => {
@@ -3924,25 +3925,31 @@
     return result;
   };
 
-  const clickChipsSequentially = (chips, onDone) => {
-    let i = 0;
-    const step = () => {
-      if (i < chips.length) {
-        const chip = chips[i++];
+  const clickChipsBatch = (chips, onDone) => {
+    batching = true;
+    if (observer) observer.disconnect();
+    try {
+      chips.forEach((chip) => {
         if (chip && chip.isConnected) {
-          chip.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+          chip.click();
         }
-        requestAnimationFrame(step);
-      } else if (onDone) {
-        setTimeout(onDone, 60);
+      });
+    } finally {
+      batching = false;
+      if (observer && document.body) {
+        observer.observe(document.body, { childList: true, subtree: true });
       }
-    };
-    step();
+    }
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        if (onDone) onDone();
+      }, 30);
+    });
   };
 
   const sync = () => {
     rafId = null;
-    if (busy) return;
+    if (busy || batching) return;
     busy = true;
     if (observer) observer.disconnect();
 
@@ -3975,7 +3982,7 @@
                 (chip) => wanted.has(normalizeText(chip.textContent)) && !hasCheckMark(chip)
               );
               btn.disabled = true;
-              clickChipsSequentially(targets, () => {
+              clickChipsBatch(targets, () => {
                 snapshots[key] = null;
                 btn.dataset.mode = 'clear';
                 schedule();
@@ -3985,7 +3992,7 @@
               if (checked.length === 0) return;
               snapshots[key] = checked.map((chip) => normalizeText(chip.textContent));
               btn.disabled = true;
-              clickChipsSequentially(checked, () => {
+              clickChipsBatch(checked, () => {
                 const remaining = getChipButtons(section).filter(hasCheckMark).length;
                 if (remaining === 0) {
                   btn.dataset.mode = 'restore';
@@ -4027,12 +4034,12 @@
   };
 
   const schedule = () => {
-    if (rafId !== null) return;
+    if (rafId !== null || batching) return;
     rafId = requestAnimationFrame(sync);
   };
 
   observer = new MutationObserver((mutations) => {
-    if (busy) return;
+    if (busy || batching) return;
     const onlyOurBtn = mutations.every((m) =>
       [...m.addedNodes].every((n) => n.nodeType === 1 && n.classList?.contains(BTN_CLASS))
     );
