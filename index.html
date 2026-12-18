@@ -4093,6 +4093,7 @@
 
 
 
+
 <style id="cross-phase-label-style">
 [data-cross-phase="generating-popup"] {
   background: #1f3f9e !important;
@@ -4123,15 +4124,28 @@
   const POPUP_TEXT = '#f8fafc';
   window[FLAG_KEY] = window[FLAG_KEY] || false;
 
-  const clearStalePopups = (keepEl) => {
+  const clearGeneratingStyles = (keepPopup = null) => {
     document.querySelectorAll('[data-cross-phase="generating-popup"]').forEach((node) => {
-      if (node === keepEl) return;
+      if (node === keepPopup) return;
       delete node.dataset.crossPhase;
       node.style.removeProperty('background');
       node.style.removeProperty('background-color');
       node.style.removeProperty('border-color');
       node.style.removeProperty('color');
     });
+    document.querySelectorAll('[data-cross-phase="generating"]').forEach((node) => {
+      if (keepPopup && keepPopup.contains(node)) return;
+      delete node.dataset.crossPhase;
+      node.style.removeProperty('background');
+      node.style.removeProperty('background-color');
+      node.style.removeProperty('border-color');
+      node.style.removeProperty('color');
+    });
+  };
+
+  const resetGeneratingPhase = () => {
+    window[FLAG_KEY] = false;
+    clearGeneratingStyles(null);
   };
 
   const findPopupCard = (el) => {
@@ -4165,7 +4179,7 @@
 
   const paintGeneratingPopup = (el) => {
     const popup = findPopupCard(el);
-    clearStalePopups(popup);
+    clearGeneratingStyles(popup);
 
     if (popup) {
       popup.dataset.crossPhase = 'generating-popup';
@@ -4208,21 +4222,29 @@
   };
 
   document.addEventListener('click', (e) => {
-    const target = e.target instanceof Element ? e.target.closest('button') : null;
+    const target = e.target instanceof Element ? e.target.closest('button, [role="button"], a') : null;
     if (!target) return;
     const label = (target.textContent || '').replace(/s+/g, ' ').trim();
+
     if (label.includes('OK') && label.includes('画像を生成')) {
       markGenerating();
       setTimeout(syncLabels, 50);
       setTimeout(syncLabels, 300);
-    } else if (label === 'cross' || label.includes('cross')) {
-      window[FLAG_KEY] = false;
-      clearStalePopups(null);
+    } else if (
+      label.includes('アイデアを活用') ||
+      label === 'cross' ||
+      label.includes('cross')
+    ) {
+      resetGeneratingPhase();
     }
   }, true);
 
   const observer = new MutationObserver(() => {
-    if (window[FLAG_KEY]) syncLabels();
+    if (!window[FLAG_KEY]) {
+      clearGeneratingStyles(null);
+      return;
+    }
+    syncLabels();
   });
   if (document.body) {
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
