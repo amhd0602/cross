@@ -449,6 +449,48 @@
       text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     }
 
+    .slot-card {
+      cursor: pointer;
+    }
+
+    .slot-card:hover {
+      filter: brightness(0.985);
+    }
+
+    .slot-card:active {
+      transform: scale(0.992);
+    }
+
+    .slot-center-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slot-center-hint {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      line-height: 1.2;
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--text-secondary);
+      border: 1px solid rgba(45, 49, 53, 0.12);
+      backdrop-filter: blur(6px);
+      transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .slot-card.has-image .slot-center-hint {
+      background: rgba(45, 49, 53, 0.62);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
     .swap-btn {
       border: 1px solid var(--border-light);
       background: var(--bg-card);
@@ -1515,7 +1557,7 @@
         <div class="cross-stage" id="crossStage">
           <div class="slot-card" id="slotCardA" data-slot="A">
             <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード">
-              <span class="slot-center-label" aria-hidden="true">A</span>
+              <span class="slot-center-label" aria-hidden="true"><span class="slot-center-hint">画像 A を選ぶ</span></span>
             </div>
             <input type="file" id="fileInputA" accept="image/*" hidden />
           </div>
@@ -1547,7 +1589,7 @@
 
           <div class="slot-card" id="slotCardB" data-slot="B">
             <div class="slot-preview" id="previewB" tabindex="0" role="button" aria-label="画像Bを選択またはアップロード">
-              <span class="slot-center-label" aria-hidden="true">B</span>
+              <span class="slot-center-label" aria-hidden="true"><span class="slot-center-hint">画像 B を選ぶ</span></span>
             </div>
             <input type="file" id="fileInputB" accept="image/*" hidden />
           </div>
@@ -2461,11 +2503,11 @@
       dismissIntroTitle();
       if (slot === "A") {
         state.imageA = { name: imgObj.name || "Image A", src: imgObj.src };
-        dom.previewA.innerHTML = `<img src="${escapeHtml(state.imageA.src)}" alt="${escapeHtml(state.imageA.name)}" /><span class="slot-center-label" aria-hidden="true">A</span>`;
+        dom.previewA.innerHTML = `<img src="${escapeHtml(state.imageA.src)}" alt="${escapeHtml(state.imageA.name)}" /><span class="slot-center-label" aria-hidden="true"><span class="slot-center-hint">変更</span></span>`;
         dom.slotCardA.classList.add("has-image");
       } else {
         state.imageB = { name: imgObj.name || "Image B", src: imgObj.src };
-        dom.previewB.innerHTML = `<img src="${escapeHtml(state.imageB.src)}" alt="${escapeHtml(state.imageB.name)}" /><span class="slot-center-label" aria-hidden="true">B</span>`;
+        dom.previewB.innerHTML = `<img src="${escapeHtml(state.imageB.src)}" alt="${escapeHtml(state.imageB.name)}" /><span class="slot-center-label" aria-hidden="true"><span class="slot-center-hint">変更</span></span>`;
         dom.slotCardB.classList.add("has-image");
       }
       syncEngineSettingsUI();
@@ -2476,7 +2518,7 @@
         state.imageA = null;
         if (dom.fileInputA) dom.fileInputA.value = "";
         if (dom.previewA) {
-          dom.previewA.innerHTML = `<span class="slot-center-label" aria-hidden="true">A</span>`;
+          dom.previewA.innerHTML = `<span class="slot-center-label" aria-hidden="true"><span class="slot-center-hint">画像 A を選ぶ</span></span>`;
         }
         if (dom.slotCardA) {
           dom.slotCardA.classList.remove("has-image");
@@ -2485,7 +2527,7 @@
         state.imageB = null;
         if (dom.fileInputB) dom.fileInputB.value = "";
         if (dom.previewB) {
-          dom.previewB.innerHTML = `<span class="slot-center-label" aria-hidden="true">B</span>`;
+          dom.previewB.innerHTML = `<span class="slot-center-label" aria-hidden="true"><span class="slot-center-hint">画像 B を選ぶ</span></span>`;
         }
         if (dom.slotCardB) {
           dom.slotCardB.classList.remove("has-image");
