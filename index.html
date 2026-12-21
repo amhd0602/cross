@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" id="crossCreditNote">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -1630,7 +1630,7 @@
             <span>cross</span>
           </button>
         </div>
-        <div class="run-note" id="runNote">画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります（1 回 1 CREDIT 消費）。</div>
+        <div class="run-note" id="runNote">画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります（生成ごとにCREDIT消費・0になると生成停止）。</div>
       </div>
 
       <section class="reaction-stage" id="reactionStage" aria-live="polite">
@@ -2097,6 +2097,10 @@
 
     function updateCreditUI() {
       dom.creditText.textContent = `${state.credits} CREDITS`;
+      const runNoteEl = document.getElementById("runNote");
+      if (runNoteEl) {
+        runNoteEl.textContent = state.credits <= 0 ? "クレジットを使い切りました。続けて使いたい方は X で @justcrossthem を開いて DM から「追加枠希望」と送ってください。" : "画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります（生成ごとにCREDIT消費・0になると生成停止）。";
+      }
       try {
         localStorage.setItem(CREDIT_STORAGE_KEY, String(state.credits));
       } catch (_err) {
@@ -2942,7 +2946,7 @@
         return;
       }
       if (state.credits <= 0) {
-        showToast("クレジットが不足しています（上部ボタンから補充できます）");
+        showToast("クレジットを使い切りました。続けて使いたい方は X で @justcrossthem を開いて DM から「追加枠希望」と送ってください。");
         return;
       }
 
@@ -3097,11 +3101,7 @@
       });
       const creditRefillBtn = document.getElementById("creditRefillBtn");
       if (creditRefillBtn) {
-        creditRefillBtn.addEventListener("click", () => {
-          state.credits = 12;
-          updateCreditUI();
-          showToast("クレジットを 12 CREDITS に補充しました");
-        });
+        // creditRefillBtn click disabled
       }
 
       if (dom.brandReloadBtn) {
