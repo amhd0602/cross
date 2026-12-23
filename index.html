@@ -1630,7 +1630,7 @@
             <span>cross</span>
           </button>
         </div>
-        <div class="run-note" id="runNote">画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります。<button type="button" id="openCreditModalBtn" class="input-guide-link" style="margin-left:4px;">クレジットについてはこちらをご確認ください。</button></div>
+        <div class="run-note" id="runNote">画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります。クレジットについては<button type="button" id="openCreditModalBtn" class="input-guide-link" style="margin:0 1px;">こちら</button>をご確認ください。</div>
       </div>
 
       <section class="reaction-stage" id="reactionStage" aria-live="polite">
@@ -1842,8 +1842,8 @@
           画像生成を実行すると <strong style="color: var(--text-primary);">1クレジット</strong> を消費します。
         </p>
         <ul style="margin: 0 0 12px; padding-left: 18px;">
-          <li>要素確認モーダルでキャンセルした場合や、通信・生成エラー時はクレジットを返却します。</li>
-          <li>残高が 0 になると生成が停止します。</li>
+          <li>途中でキャンセルした場合、または通信・生成エラー時、クレジットは消費されません。</li>
+          <li>残高が 0 になると画像を生成できなくなります。</li>
           <li>追加枠が必要な場合は、X で <strong style="color: var(--text-primary);">@justcrossthem</strong> へ DM から「追加枠希望」とお送りください。</li>
           <li>残高はこのブラウザ（localStorage）に保存されます。</li>
         </ul>
@@ -2122,7 +2122,7 @@
       dom.creditText.textContent = `${state.credits} クレジット`;
       const runNoteEl = document.getElementById("runNote");
       if (runNoteEl) {
-        runNoteEl.innerHTML = state.credits <= 0 ? "クレジットを使い切りました。続けて使いたい方は X で @justcrossthem を開いて DM から「追加枠希望」と送ってください。" : "画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります。<button type=\"button\" id=\"openCreditModalBtn\" class=\"input-guide-link\" style=\"margin-left:4px;\">クレジットについてはこちらをご確認ください。</button>";
+        runNoteEl.innerHTML = state.credits <= 0 ? "クレジットを使い切りました。続けて使いたい方は X で @justcrossthem を開いて DM から「追加枠希望」と送ってください。" : "画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります。クレジットについては<button type=\"button\" id=\"openCreditModalBtn\" class=\"input-guide-link\" style=\"margin:0 1px;\">こちら</button>をご確認ください。";
       }
       try {
         localStorage.setItem(CREDIT_STORAGE_KEY, String(state.credits));
