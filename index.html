@@ -248,34 +248,6 @@
       color: var(--text-muted);
     }
 
-    .cross-stage-title {
-      margin: 0 auto 14px;
-      max-width: 480px;
-      text-align: center;
-      font-size: 24px;
-      font-weight: 400;
-      line-height: 1.4;
-      letter-spacing: 0.02em;
-      color: var(--slot-a-label-color);
-      transition: opacity 220ms ease, max-height 260ms ease, margin 260ms ease;
-      max-height: 140px;
-      overflow: hidden;
-    }
-
-    .cross-stage-title .title-sub {
-      display: block;
-      font-size: 15px;
-      margin-top: 4px;
-      opacity: 0.88;
-    }
-
-    .cross-stage-title.is-hidden {
-      opacity: 0;
-      max-height: 0;
-      margin-bottom: 0;
-      pointer-events: none;
-    }
-
     .layout-toggle-btn {
       width: 46px;
       height: 46px;
@@ -1552,8 +1524,6 @@
           </div>
         </div>
 
-        <h2 id="crossStageTitle" class="cross-stage-title">何か新しいものを作って、<br />世界を驚かせよう！</h2>
-
         <div class="cross-stage" id="crossStage">
           <div class="slot-card" id="slotCardA" data-slot="A">
             <div class="slot-preview" id="previewA" tabindex="0" role="button" aria-label="画像Aを選択またはアップロード">
@@ -1865,17 +1835,6 @@
     const API_TIMEOUT_MS = 55000;
     const CLIENT_COOLDOWN_MS = 4500;
 
-    const INTRO_TITLES = [
-      "何か新しいものを作って、<br />世界を驚かせよう！",
-      "もっと未来について語ろう！",
-      'Just cross them<span class="title-sub">とにかくそれらを掛け合わせてみよう</span>',
-      'Idea First!<span class="title-sub">まずアイデアから始めよう！</span>',
-      "cross - 未来創造アプリ",
-      "cross - Future Creating App",
-      "「未来」を提案しよう",
-      "アイデアは降ってくるものではない<br />掛け合わせるものだ"
-    ];
-
     const state = {
       credits: 12,
       imageA: null,
@@ -1887,8 +1846,7 @@
       outputOrientation: "portrait",
       creatorName: "",
       useLiveApi: true,
-      apiEndpoint: DEFAULT_API_ENDPOINT,
-      hasDismissedIntroTitle: false
+      apiEndpoint: DEFAULT_API_ENDPOINT
     };
 
     let lastGenerationStartedAt = 0;
@@ -1905,13 +1863,6 @@
       const panel = document.getElementById("engineDebugPanel");
       if (!panel) return;
       panel.style.display = isDebugPanelEnabled() ? "" : "none";
-    }
-
-    function setRandomIntroTitle() {
-      const el = dom.crossStageTitle || document.getElementById("crossStageTitle");
-      if (!el || !INTRO_TITLES.length) return;
-      const randomIndex = Math.floor(Math.random() * INTRO_TITLES.length);
-      el.innerHTML = INTRO_TITLES[randomIndex];
     }
 
     function formatCreatorByline(rawName) {
@@ -2028,8 +1979,6 @@
       navTabs: document.querySelectorAll(".nav-tab"),
       creditText: document.getElementById("creditText"),
       brandReloadBtn: document.getElementById("brandReloadBtn"),
-
-      crossStageTitle: document.getElementById("crossStageTitle"),
       slotCardA: document.getElementById("slotCardA"),
       slotCardB: document.getElementById("slotCardB"),
       crossStage: document.getElementById("crossStage"),
@@ -2096,20 +2045,7 @@
         .replace(/"/g, "&quot;");
     }
 
-    function dismissIntroTitle() {
-      if (state.hasDismissedIntroTitle) return;
-      state.hasDismissedIntroTitle = true;
-      const el = dom.crossStageTitle || document.getElementById("crossStageTitle");
-      if (el) {
-        el.classList.add("is-hidden");
-        el.setAttribute("aria-hidden", "true");
-      }
-    }
-
     function switchView(viewName) {
-      if (viewName !== "studio") {
-        dismissIntroTitle();
-      }
       const isStudio = viewName === "studio";
       dom.viewStudio.style.display = isStudio ? "" : "none";
       dom.viewArchive.style.display = isStudio ? "none" : "";
@@ -2527,7 +2463,6 @@
         clearSlotImage(slot);
         return;
       }
-      dismissIntroTitle();
       if (slot === "A") {
         state.imageA = { name: imgObj.name || "Image A", src: imgObj.src };
         dom.previewA.innerHTML = `<img src="${escapeHtml(state.imageA.src)}" alt="${escapeHtml(state.imageA.name)}" /><span class="slot-center-label" aria-hidden="true"><span class="slot-center-hint">変更</span></span>`;
@@ -2945,7 +2880,6 @@
       if (event) {
         event.preventDefault();
       }
-      dismissIntroTitle();
 
       const nowMs = Date.now();
       if (nowMs - lastGenerationStartedAt < CLIENT_COOLDOWN_MS) {
@@ -3196,7 +3130,6 @@
 
       if (dom.goalInput) {
         dom.goalInput.addEventListener("input", () => {
-          dismissIntroTitle();
           syncEngineSettingsUI();
         });
       }
@@ -3579,7 +3512,6 @@
 
     async function initApp() {
       syncDebugPanelVisibility();
-      setRandomIntroTitle();
       loadSavedCredits();
       loadSavedEngineSettings();
       syncSplitLayoutUI(false);
