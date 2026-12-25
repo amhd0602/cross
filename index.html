@@ -4385,11 +4385,13 @@
 <script id="kids-samples-script">
 /* __KIDS_SAMPLES_JS_START__ */
 (() => {
-  const svgSample = (emoji, bg) =>
-    "data:image/svg+xml;utf8," +
-    encodeURIComponent(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" rx="24" fill="${bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="76">${emoji}</text></svg>`
-    );
+  const svgSample = (emoji, bg) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" rx="24" fill="${bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="76">${emoji}</text></svg>`;
+    const bytes = new TextEncoder().encode(svg);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return "data:image/svg+xml;base64," + btoa(bin);
+  };
 
   const SAMPLES = [
     { id: "cat", label: "ねこ", src: svgSample("🐱", "#fce8ef") },
@@ -4401,15 +4403,38 @@
   ];
 
   const grid = document.getElementById("kidsSampleGrid");
-  if (!grid || typeof setSlotImage !== "function") return;
+  if (!grid) return;
 
-  const selectedIds = new Set();
+  const slotState = { nextSlot: "A", selected: new Set() };
+
+  const applyToSlot = (slot, item) => {
+    const preview = document.getElementById(slot === "A" ? "previewA" : "previewB");
+    if (preview) {
+      preview.innerHTML = `<img src="${item.src}" alt="${item.label}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" />`;
+    }
+    const card = preview?.closest(".slot-card, [data-slot]") || document.querySelector(`[data-slot="${slot}"]`);
+    if (card) card.classList.add("has-image");
+
+    const labelEl = document.getElementById(slot === "A" ? "labelA" : "labelB") || card?.querySelector(".slot-name, .slot-label");
+    if (labelEl) labelEl.textContent = item.label;
+
+    if (typeof window.setSlotImage === "function") {
+      try { window.setSlotImage(slot, item); } catch (_e) {}
+    }
+    if (window.state) {
+      if (slot === "A") window.state.imageA = item;
+      if (slot === "B") window.state.imageB = item;
+    }
+    document.dispatchEvent(new CustomEvent("kids:sample-selected", { detail: { slot, item } }));
+  };
+
   const syncSelection = () => {
     grid.querySelectorAll("[data-sample-id]").forEach((btn) => {
-      btn.classList.toggle("is-selected", selectedIds.has(btn.dataset.sampleId));
+      btn.classList.toggle("is-selected", slotState.selected.has(btn.dataset.sampleId));
     });
   };
 
+  grid.innerHTML = "";
   SAMPLES.forEach((item) => {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -4417,17 +4442,13 @@
     btn.dataset.sampleId = item.id;
     btn.innerHTML = `<img src="${item.src}" alt="${item.label}" /><span>${item.label}</span>`;
     btn.addEventListener("click", () => {
-      const targetSlot = state.nextSlotTarget === "B" ? "B" : "A";
-      setSlotImage(targetSlot, { name: item.label, src: item.src });
-      state.nextSlotTarget = targetSlot === "A" ? "B" : "A";
-      selectedIds.clear();
-      if (state.imageA) {
-        const matchA = SAMPLES.find((s) => s.label === state.imageA.name);
-        if (matchA) selectedIds.add(matchA.id);
-      }
-      if (state.imageB) {
-        const matchB = SAMPLES.find((s) => s.label === state.imageB.name);
-        if (matchB) selectedIds.add(matchB.id);
+      const slot = slotState.nextSlot;
+      applyToSlot(slot, item);
+      slotState.nextSlot = slot === "A" ? "B" : "A";
+      slotState.selected.add(item.id);
+      if (slotState.selected.size > 2) {
+        const first = slotState.selected.values().next().value;
+        slotState.selected.delete(first);
       }
       syncSelection();
     });
@@ -4439,11 +4460,23 @@
   customBtn.className = "kids-sample-btn";
   customBtn.innerHTML = `<span style="font-size:24px;line-height:40px;">＋</span><span>自分の画像</span>`;
   customBtn.addEventListener("click", () => {
-    const targetSlot = state.nextSlotTarget === "B" ? "B" : "A";
-    const input = targetSlot === "A" ? dom.fileInputA : dom.fileInputB;
+    const input = document.getElementById(slotState.nextSlot === "B" ? "fileInputB" : "fileInputA");
     if (input) input.click();
   });
   grid.appendChild(customBtn);
+
+  // 初期セット（ねこ × ロケット、みらいののりもの）
+  applyToSlot("A", SAMPLES[0]);
+  applyToSlot("B", SAMPLES[3]);
+  slotState.selected.add("cat");
+  slotState.selected.add("rocket");
+  syncSelection();
+
+  const goalInput = document.getElementById("goalInput");
+  if (goalInput && !goalInput.value.trim()) {
+    goalInput.value = "みらいののりもの";
+    goalInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
 })();
 /* __KIDS_SAMPLES_JS_END__ */
 </script>
