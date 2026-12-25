@@ -2895,12 +2895,7 @@
       const goalEl = dom.goalInput || document.getElementById("goalInput");
       const rawGoal = goalEl ? goalEl.value : "";
 
-      if (rawGoal.trim() === "") {
-        const shouldCancel = window.confirm("あなたの視点を入力することで、唯一無二のアイデアを作成できます。");
-        if (shouldCancel) {
-          return;
-        }
-      }
+
 
       if (!state.imageA || !state.imageB) {
         showToast("IMAGE A と IMAGE B の両方を選んでください");
