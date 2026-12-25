@@ -2961,7 +2961,6 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 
         setTimeout(() => {
           dom.reactionStage.classList.remove("is-active");
-          delete dom.reactionStage.dataset.phase;
           resolve();
         }, 980);
       });
@@ -3158,7 +3157,6 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
         let confirmedVision = null;
         if (state.useLiveApi) {
           const isKidsUiActive = document.body.dataset.uiMode === "kids";
-          if (dom.reactionStage) { dom.reactionStage.classList.add("is-active"); dom.reactionStage.dataset.phase = "analyze"; }
           showToast("画像を分析中…");
           const analysis = await requestImageAnalysis(state.imageA, state.imageB, rawGoal);
           if (isKidsUiActive) {
@@ -3166,7 +3164,6 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
               visionA: Array.isArray(analysis.tagsA) ? analysis.tagsA.join("、") : "",
               visionB: Array.isArray(analysis.tagsB) ? analysis.tagsB.join("、") : ""
             };
-            if (dom.reactionStage) { dom.reactionStage.classList.add("is-active"); dom.reactionStage.dataset.phase = "generate"; }
             showToast("画像を生成中…");
           } else {
             const decision = await openVisionConfirmModal(analysis.tagsA, analysis.tagsB);
@@ -3177,7 +3174,6 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
               return;
             }
             confirmedVision = { visionA: decision.visionA, visionB: decision.visionB };
-            if (dom.reactionStage) { dom.reactionStage.classList.add("is-active"); dom.reactionStage.dataset.phase = "generate"; }
             showToast("画像を生成中…");
           }
         }
@@ -3205,7 +3201,6 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
         displayIdea(record);
       } catch (err) {
         dom.reactionStage.classList.remove("is-active");
-          delete dom.reactionStage.dataset.phase;
         state.credits += 1;
         updateCreditUI();
         const msg = err && err.name === "AbortError"
@@ -4034,12 +4029,24 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
     let timer = null;
     let current = 0;
 
+    const setPhase = (phase) => {
+      if (!overlay) return;
+      if (phase) {
+        overlay.dataset.phase = phase;
+      } else {
+        delete overlay.dataset.phase;
+      }
+    };
+
     const setProgress = (value, label) => {
       current = Math.max(0, Math.min(100, Math.round(value)));
+      const phase = current >= 50 ? 'generate' : 'analyze';
+      const resolvedLabel = label || (phase === 'generate' ? '画像を生成中' : '画像を分析中');
+      setPhase(phase);
       if (percentEl) percentEl.textContent = current + '%';
       if (fillEl) fillEl.style.width = current + '%';
       if (trackEl) trackEl.setAttribute('aria-valuenow', String(current));
-      if (label && labelEl) labelEl.textContent = label;
+      if (labelEl) labelEl.textContent = resolvedLabel;
     };
 
     const start = () => {
@@ -4051,24 +4058,27 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
       timer = setInterval(() => {
         if (current >= 94) return;
         const step = current < 40 ? 6 : current < 75 ? 3 : 1;
-        setProgress(current + step, '画像を分析中');
+        const next = current + step;
+        setProgress(next, next >= 50 ? '画像を生成中' : '画像を分析中');
       }, 220);
     };
 
     const finish = async () => {
       if (!overlay) return;
       clearInterval(timer);
-      setProgress(100, '画像を分析中');
+      setProgress(100, '画像を生成中');
       await new Promise((r) => setTimeout(r, 220));
       overlay.hidden = true;
+      setPhase(null);
     };
 
-    const fail = (message = '画像を分析中') => {
+    const fail = (message = '生成に失敗しました') => {
       if (!overlay) return;
       clearInterval(timer);
       if (labelEl) labelEl.textContent = message;
       setTimeout(() => {
         overlay.hidden = true;
+        setPhase(null);
       }, 700);
     };
 
@@ -4812,14 +4822,14 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 </script>
 
 
-<style id="cross-phase-stage-bg">
-.reaction-stage.is-active[data-phase="analyze"] {
-  background: #ffffff !important;
-  color: #1f2428 !important;
+<style id="cross-analyzing-phase-bg">
+#crossAnalyzingOverlay[data-phase="analyze"] {
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f2428;
 }
-.reaction-stage.is-active[data-phase="generate"] {
-  background: #1d4ed8 !important;
-  color: #ffffff !important;
+#crossAnalyzingOverlay[data-phase="generate"] {
+  background: rgba(29, 78, 216, 0.94);
+  color: #ffffff;
 }
 </style>
 </body>
