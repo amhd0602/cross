@@ -3086,17 +3086,29 @@
         const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
         let confirmedVision = null;
         if (state.useLiveApi) {
-          showToast("画像の内容を読み取っています…");
+          const isKidsUiActive = Boolean(
+            document.getElementById("kidsSampleGrid")?.closest("[style*="display: none"]") === null &&
+            (document.body.dataset.uiMode === "kids" || document.querySelector(".kids-stage:not([hidden])"))
+          );
+          showToast(isKidsUiActive ? "まほうを かけているよ…" : "画像の内容を読み取っています…");
           const analysis = await requestImageAnalysis(state.imageA, state.imageB, rawGoal);
-          const decision = await openVisionConfirmModal(analysis.tagsA, analysis.tagsB);
-          if (!decision.confirmed) {
-            state.credits += 1;
-            updateCreditUI();
-            showToast("生成をキャンセルしました");
-            return;
+          if (isKidsUiActive) {
+            confirmedVision = {
+              visionA: Array.isArray(analysis.tagsA) ? analysis.tagsA.join("、") : "",
+              visionB: Array.isArray(analysis.tagsB) ? analysis.tagsB.join("、") : ""
+            };
+            showToast("まほうで がぞうを つくっているよ…");
+          } else {
+            const decision = await openVisionConfirmModal(analysis.tagsA, analysis.tagsB);
+            if (!decision.confirmed) {
+              state.credits += 1;
+              updateCreditUI();
+              showToast("生成をキャンセルしました");
+              return;
+            }
+            confirmedVision = { visionA: decision.visionA, visionB: decision.visionB };
+            showToast("確定した要素で画像を生成しています…");
           }
-          confirmedVision = { visionA: decision.visionA, visionB: decision.visionB };
-          showToast("確定した要素で画像を生成しています…");
         }
         const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText, confirmedVision);
         await renderIdeaArtworkCanvas(dom.ideaCanvas, state.imageA, state.imageB);
