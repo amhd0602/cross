@@ -4655,43 +4655,125 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 /* __KIDS_CTA_COACH_JS_END__ */
 </script>
 
-<div id="adultModePopup" class="adult-mode-popup" role="status" aria-live="polite" hidden>
+<style id="adult-mode-popup-css">
+.adult-mode-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(17, 18, 20, 0.48);
+  backdrop-filter: blur(2px);
+}
+.adult-mode-backdrop[hidden] {
+  display: none;
+}
+.adult-mode-popup {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 9999;
+  width: min(92vw, 400px);
+  padding: 20px 22px;
+  border-radius: 16px;
+  border: 1px solid var(--border-light, #d8dde3);
+  background: #ffffff;
+  color: #2d3135;
+  box-shadow: 0 20px 48px rgba(17, 18, 20, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.adult-mode-popup[hidden] {
+  display: none;
+}
+.adult-mode-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.adult-mode-popup-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #4b525a;
+}
+.adult-mode-popup-close {
+  border: 0;
+  background: transparent;
+  color: #4b525a;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+.adult-mode-popup-close:hover,
+.adult-mode-popup-close:focus-visible {
+  background: rgba(17, 18, 20, 0.06);
+}
+.adult-mode-popup-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+.adult-mode-popup-ok {
+  border: 0;
+  border-radius: 999px;
+  background: #2d3135;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 18px;
+  cursor: pointer;
+}
+</style>
+<div id="adultModeBackdrop" class="adult-mode-backdrop" hidden></div>
+<div id="adultModePopup" class="adult-mode-popup" role="dialog" aria-modal="true" aria-labelledby="adultModePopupTitle" hidden>
   <div class="adult-mode-popup-head">
-    <span>おとな用モードに切り替えました</span>
+    <span id="adultModePopupTitle">おとな用モードに切り替えました</span>
     <button type="button" id="adultModePopupClose" class="adult-mode-popup-close" aria-label="閉じる">×</button>
   </div>
   <p class="adult-mode-popup-body">より細かい調整が可能になります。画像分析後の要素確認やプロンプト調整を使って生成できます。</p>
+  <div class="adult-mode-popup-actions">
+    <button type="button" id="adultModePopupOk" class="adult-mode-popup-ok">OK</button>
+  </div>
 </div>
 
 <script id="ui-mode-switch-script">
 (() => {
   const KEY = "cross_ui_mode_v1";
   const btns = Array.from(document.querySelectorAll(".mode-switch-btn[data-ui-mode]"));
+  const backdrop = document.getElementById("adultModeBackdrop");
   const popup = document.getElementById("adultModePopup");
   const closeBtn = document.getElementById("adultModePopupClose");
+  const okBtn = document.getElementById("adultModePopupOk");
   if (!btns.length) return;
 
   const normalize = (v) => (v === "adult" ? "adult" : "kids");
   let popupTimer = null;
 
   const hideAdultPopup = () => {
-    if (!popup) return;
-    popup.hidden = true;
     clearTimeout(popupTimer);
+    if (popup) popup.hidden = true;
+    if (backdrop) backdrop.hidden = true;
   };
 
   const showAdultPopup = () => {
     if (!popup) return;
+    if (backdrop) backdrop.hidden = false;
     popup.hidden = false;
     clearTimeout(popupTimer);
-    popupTimer = setTimeout(hideAdultPopup, 5000);
+    popupTimer = setTimeout(hideAdultPopup, 6000);
   };
 
-  if (closeBtn) {
-    closeBtn.addEventListener("click", hideAdultPopup);
-  }
+  closeBtn?.addEventListener("click", hideAdultPopup);
+  okBtn?.addEventListener("click", hideAdultPopup);
+  backdrop?.addEventListener("click", hideAdultPopup);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hideAdultPopup();
+    if (e.key === "Escape" && popup && !popup.hidden) hideAdultPopup();
   });
 
   const applyMode = (mode, persist = true, notify = false) => {
