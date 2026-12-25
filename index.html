@@ -4029,10 +4029,13 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
     let timer = null;
     let current = 0;
 
+    let activePhase = null;
+
     const setPhase = (phase) => {
+      activePhase = phase || null;
       if (!overlay) return;
-      if (phase) {
-        overlay.dataset.phase = phase;
+      if (activePhase) {
+        overlay.dataset.phase = activePhase;
       } else {
         delete overlay.dataset.phase;
       }
@@ -4040,9 +4043,11 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 
     const setProgress = (value, label) => {
       current = Math.max(0, Math.min(100, Math.round(value)));
-      const phase = current >= 50 ? 'generate' : 'analyze';
+      const phase = activePhase || 'analyze';
       const resolvedLabel = label || (phase === 'generate' ? '画像を生成中' : '画像を分析中');
-      setPhase(phase);
+      if (overlay && overlay.dataset.phase !== phase) {
+        overlay.dataset.phase = phase;
+      }
       if (percentEl) percentEl.textContent = current + '%';
       if (fillEl) fillEl.style.width = current + '%';
       if (trackEl) trackEl.setAttribute('aria-valuenow', String(current));
@@ -4058,8 +4063,7 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
       timer = setInterval(() => {
         if (current >= 94) return;
         const step = current < 40 ? 6 : current < 75 ? 3 : 1;
-        const next = current + step;
-        setProgress(next, next >= 50 ? '画像を生成中' : '画像を分析中');
+        setProgress(current + step, activePhase === 'generate' ? '画像を生成中' : '画像を分析中');
       }, 220);
     };
 
@@ -4069,7 +4073,7 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
       setProgress(100, '画像を生成中');
       await new Promise((r) => setTimeout(r, 220));
       overlay.hidden = true;
-      setPhase(null);
+      setPhase(null); activePhase = null;
     };
 
     const fail = (message = '生成に失敗しました') => {
@@ -4078,7 +4082,7 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
       if (labelEl) labelEl.textContent = message;
       setTimeout(() => {
         overlay.hidden = true;
-        setPhase(null);
+        setPhase(null); activePhase = null;
       }, 700);
     };
 
