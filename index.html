@@ -3086,8 +3086,10 @@
         const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
         let confirmedVision = null;
         if (state.useLiveApi) {
+          const sampleGrid = document.getElementById("kidsSampleGrid");
           const isKidsUiActive = Boolean(
-            document.getElementById("kidsSampleGrid")?.closest("[style*="display: none"]") === null &&
+            sampleGrid &&
+            !sampleGrid.closest("[style*=\"display: none\"]") &&
             (document.body.dataset.uiMode === "kids" || document.querySelector(".kids-stage:not([hidden])"))
           );
           showToast(isKidsUiActive ? "まほうを かけているよ…" : "画像の内容を読み取っています…");
