@@ -4655,6 +4655,14 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 /* __KIDS_CTA_COACH_JS_END__ */
 </script>
 
+<div id="adultModePopup" class="adult-mode-popup" role="status" aria-live="polite" hidden>
+  <div class="adult-mode-popup-head">
+    <span>おとな用モードに切り替えました</span>
+    <button type="button" id="adultModePopupClose" class="adult-mode-popup-close" aria-label="閉じる">×</button>
+  </div>
+  <p class="adult-mode-popup-body">より細かい調整が可能になります。画像分析後の要素確認やプロンプト調整を使って生成できます。</p>
+</div>
+
 <script id="ui-mode-switch-script">
 (() => {
   const KEY = "cross_ui_mode_v1";
@@ -4720,12 +4728,6 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 })();
 </script>
 
-<div id="adultModePopup" class="adult-mode-popup" role="status" aria-live="polite" hidden>
-  <div class="adult-mode-popup-head">
-    <span>おとな用モードに切り替えました</span>
-    <button type="button" id="adultModePopupClose" class="adult-mode-popup-close" aria-label="閉じる">×</button>
-  </div>
-  <p class="adult-mode-popup-body">より細かい調整が可能になります。画像分析後の要素確認やプロンプト調整を使って生成できます。</p>
-</div>
+
 </body>
 </html>
