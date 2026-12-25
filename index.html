@@ -1582,6 +1582,33 @@
     animation: none;
   }
 }
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border-light);
+  background: var(--bg-subtle);
+  gap: 2px;
+}
+.mode-switch-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mode-switch-btn.is-active {
+  background: #2d3135;
+  color: #ffffff;
+}
+body[data-ui-mode="adult"] .kids-sample-section,
+body[data-ui-mode="adult"] .kids-cta-wrap {
+  display: none;
+}
 /* __KIDS_CTA_COACH_CSS_END__ */
 
 </style>
@@ -1639,6 +1666,11 @@
           <span class="credit-dot" aria-hidden="true"></span>
           <span id="creditText">12 クレジット</span>
         </button>
+
+        <div class="mode-switch" role="group" aria-label="モード切り替え">
+          <button type="button" class="mode-switch-btn is-active" data-ui-mode="kids">こども用</button>
+          <button type="button" class="mode-switch-btn" data-ui-mode="adult">おとな用</button>
+        </div>
 
         <nav class="nav-tabs" aria-label="画面切り替え">
           <button type="button" class="nav-tab is-active" data-view="studio">スタジオ</button>
@@ -3086,12 +3118,7 @@
         const promptText = buildCrossPrompt(state.imageA, state.imageB, rawGoal);
         let confirmedVision = null;
         if (state.useLiveApi) {
-          const sampleGrid = document.getElementById("kidsSampleGrid");
-          const isKidsUiActive = Boolean(
-            sampleGrid &&
-            !sampleGrid.closest("[style*=\"display: none\"]") &&
-            (document.body.dataset.uiMode === "kids" || document.querySelector(".kids-stage:not([hidden])"))
-          );
+          const isKidsUiActive = document.body.dataset.uiMode === "kids";
           showToast(isKidsUiActive ? "まほうを かけているよ…" : "画像の内容を読み取っています…");
           const analysis = await requestImageAnalysis(state.imageA, state.imageB, rawGoal);
           if (isKidsUiActive) {
@@ -4584,6 +4611,42 @@
   }
 })();
 /* __KIDS_CTA_COACH_JS_END__ */
+</script>
+
+<script id="ui-mode-switch-script">
+(() => {
+  const KEY = "cross_ui_mode_v1";
+  const btns = Array.from(document.querySelectorAll(".mode-switch-btn[data-ui-mode]"));
+  if (!btns.length) return;
+
+  const normalize = (v) => (v === "adult" ? "adult" : "kids");
+
+  const applyMode = (mode, persist = true) => {
+    const next = normalize(mode);
+    document.body.dataset.uiMode = next;
+    btns.forEach((btn) => {
+      const active = btn.dataset.uiMode === next;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+    if (persist) {
+      try { localStorage.setItem(KEY, next); } catch (_err) {}
+    }
+  };
+
+  let initial = "kids";
+  try {
+    const param = new URLSearchParams(window.location.search).get("mode");
+    const saved = localStorage.getItem(KEY);
+    initial = normalize(param || saved || "kids");
+  } catch (_err) {}
+
+  applyMode(initial, false);
+
+  btns.forEach((btn) => {
+    btn.addEventListener("click", () => applyMode(btn.dataset.uiMode, true));
+  });
+})();
 </script>
 
 </body>
