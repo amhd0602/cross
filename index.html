@@ -1437,6 +1437,69 @@
   .cross-progress-fill { transition: none; }
 }
 /* __CROSS_ANALYZING_CSS_END__ */
+
+/* __KIDS_SAMPLES_UI_START__ */
+.kids-sample-section {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+}
+.kids-sample-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.kids-sample-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.kids-sample-btn {
+  border: 1.5px solid var(--border-light);
+  background: var(--bg-subtle);
+  border-radius: 12px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.kids-sample-btn.is-selected {
+  border-color: var(--text-primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(45, 49, 53, 0.12);
+}
+.kids-sample-btn img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.kids-cta-bubble {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+@media (max-width: 640px) {
+  .kids-sample-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* __KIDS_SAMPLES_UI_END__ */
+
 </style>
 </head>
 <body>
@@ -1564,6 +1627,11 @@
             <input type="file" id="fileInputB" accept="image/*" hidden />
           </div>
         </div>
+      
+        <div class="kids-sample-section" aria-label="かんたんサンプル">
+          <p class="kids-sample-title">かんたんサンプル（タップでえらぶ）</p>
+          <div class="kids-sample-grid" id="kidsSampleGrid"></div>
+        </div>
       </section>
 
       <section class="panel" aria-labelledby="goalHeading">
@@ -1577,10 +1645,10 @@
           />
           <div class="goal-preset-row" role="group" aria-label="入力例プリセット">
             <span class="goal-preset-label">入力例：</span>
-            <button type="button" class="goal-preset-chip" data-goal="みらいののりもの">みらいののりもの</button>
-            <button type="button" class="goal-preset-chip" data-goal="へんてこロボット">へんてこロボット</button>
-            <button type="button" class="goal-preset-chip" data-goal="さいきょうのぶき">さいきょうのぶき</button>
-            <button type="button" class="goal-preset-chip" data-goal="ゆめのスイーツ">ゆめのスイーツ</button>
+            <button type="button" class="goal-preset-chip" data-goal="新商品">新商品</button>
+            <button type="button" class="goal-preset-chip" data-goal="10年後の未来">10年後の未来</button>
+            <button type="button" class="goal-preset-chip" data-goal="空を飛ぶ">空を飛ぶ</button>
+            <button type="button" class="goal-preset-chip" data-goal="おかしの世界">おかしの世界</button>
             <button type="button" class="goal-preset-chip" data-goal="まほうのどうぐ">まほうのどうぐ</button>
             <button type="button" class="goal-preset-chip" data-goal="ふわふわのいきもの">ふわふわのいきもの</button>
           </div>
@@ -1601,7 +1669,7 @@
             <span id="outputOrientationBadge" class="output-orientation-badge is-portrait" aria-hidden="true">↕︎</span>
           </button>
           <button type="button" id="runCrossBtn" class="run-cross-btn">
-            <span>cross</span>
+            <span>cross ✨</span>
           </button>
         </div>
         <div class="run-note" id="runNote">画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります。クレジットについては<button type="button" id="openCreditModalBtn" class="input-guide-link" style="margin:0 1px;">こちら</button>をご確認ください。</div>
@@ -4270,5 +4338,72 @@
   }
 })();
 </script>
+
+<script id="kids-samples-script">
+/* __KIDS_SAMPLES_JS_START__ */
+(() => {
+  const svgSample = (emoji, bg) =>
+    "data:image/svg+xml;utf8," +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" rx="24" fill="${bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="76">${emoji}</text></svg>`
+    );
+
+  const SAMPLES = [
+    { id: "cat", label: "ねこ", src: svgSample("🐱", "#efe7da") },
+    { id: "rocket", label: "ロケット", src: svgSample("🚀", "#e7eef5") },
+    { id: "donut", label: "ドーナツ", src: svgSample("🍩", "#f7e8e1") },
+    { id: "car", label: "くるま", src: svgSample("🚗", "#e5eff2") },
+    { id: "robot", label: "ロボット", src: svgSample("🤖", "#e9ecf2") },
+    { id: "dino", label: "きょうりゅう", src: svgSample("🦕", "#e6f0e6") }
+  ];
+
+  const grid = document.getElementById("kidsSampleGrid");
+  if (!grid || typeof setSlotImage !== "function") return;
+
+  const selectedIds = new Set();
+  const syncSelection = () => {
+    grid.querySelectorAll("[data-sample-id]").forEach((btn) => {
+      btn.classList.toggle("is-selected", selectedIds.has(btn.dataset.sampleId));
+    });
+  };
+
+  SAMPLES.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "kids-sample-btn";
+    btn.dataset.sampleId = item.id;
+    btn.innerHTML = `<img src="${item.src}" alt="${item.label}" /><span>${item.label}</span>`;
+    btn.addEventListener("click", () => {
+      const targetSlot = state.nextSlotTarget === "B" ? "B" : "A";
+      setSlotImage(targetSlot, { name: item.label, src: item.src });
+      state.nextSlotTarget = targetSlot === "A" ? "B" : "A";
+      selectedIds.clear();
+      if (state.imageA) {
+        const matchA = SAMPLES.find((s) => s.label === state.imageA.name);
+        if (matchA) selectedIds.add(matchA.id);
+      }
+      if (state.imageB) {
+        const matchB = SAMPLES.find((s) => s.label === state.imageB.name);
+        if (matchB) selectedIds.add(matchB.id);
+      }
+      syncSelection();
+    });
+    grid.appendChild(btn);
+  });
+
+  const customBtn = document.createElement("button");
+  customBtn.type = "button";
+  customBtn.className = "kids-sample-btn";
+  customBtn.innerHTML = `<span style="font-size:24px;line-height:40px;">＋</span><span>自分の画像</span>`;
+  customBtn.addEventListener("click", () => {
+    const targetSlot = state.nextSlotTarget === "B" ? "B" : "A";
+    const input = targetSlot === "A" ? dom.fileInputA : dom.fileInputB;
+    if (input) input.click();
+  });
+  grid.appendChild(customBtn);
+})();
+/* __KIDS_SAMPLES_JS_END__ */
+</script>
+
 </body>
 </html>
