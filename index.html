@@ -1609,6 +1609,48 @@ body[data-ui-mode="adult"] .kids-sample-section,
 body[data-ui-mode="adult"] .kids-cta-wrap {
   display: none;
 }
+.adult-mode-popup {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 9999;
+  max-width: 340px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-light, #d8dde3);
+  background: #ffffff;
+  color: #2d3135;
+  box-shadow: 0 12px 32px rgba(17, 18, 20, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.adult-mode-popup[hidden] {
+  display: none;
+}
+.adult-mode-popup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.adult-mode-popup-body {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #4b525a;
+}
+.adult-mode-popup-close {
+  border: 0;
+  background: transparent;
+  color: #4b525a;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+}
 /* __KIDS_CTA_COACH_CSS_END__ */
 
 </style>
@@ -4617,11 +4659,35 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 (() => {
   const KEY = "cross_ui_mode_v1";
   const btns = Array.from(document.querySelectorAll(".mode-switch-btn[data-ui-mode]"));
+  const popup = document.getElementById("adultModePopup");
+  const closeBtn = document.getElementById("adultModePopupClose");
   if (!btns.length) return;
 
   const normalize = (v) => (v === "adult" ? "adult" : "kids");
+  let popupTimer = null;
 
-  const applyMode = (mode, persist = true) => {
+  const hideAdultPopup = () => {
+    if (!popup) return;
+    popup.hidden = true;
+    clearTimeout(popupTimer);
+  };
+
+  const showAdultPopup = () => {
+    if (!popup) return;
+    popup.hidden = false;
+    clearTimeout(popupTimer);
+    popupTimer = setTimeout(hideAdultPopup, 5000);
+  };
+
+  if (closeBtn) {
+    closeBtn.addEventListener("click", hideAdultPopup);
+  }
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") hideAdultPopup();
+  });
+
+  const applyMode = (mode, persist = true, notify = false) => {
+    const prev = document.body.dataset.uiMode;
     const next = normalize(mode);
     document.body.dataset.uiMode = next;
     btns.forEach((btn) => {
@@ -4632,6 +4698,11 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
     if (persist) {
       try { localStorage.setItem(KEY, next); } catch (_err) {}
     }
+    if (next === "adult" && notify && prev !== "adult") {
+      showAdultPopup();
+    } else if (next !== "adult") {
+      hideAdultPopup();
+    }
   };
 
   let initial = "kids";
@@ -4641,13 +4712,20 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
     initial = normalize(param || saved || "kids");
   } catch (_err) {}
 
-  applyMode(initial, false);
+  applyMode(initial, false, false);
 
   btns.forEach((btn) => {
-    btn.addEventListener("click", () => applyMode(btn.dataset.uiMode, true));
+    btn.addEventListener("click", () => applyMode(btn.dataset.uiMode, true, true));
   });
 })();
 </script>
 
+<div id="adultModePopup" class="adult-mode-popup" role="status" aria-live="polite" hidden>
+  <div class="adult-mode-popup-head">
+    <span>おとな用モードに切り替えました</span>
+    <button type="button" id="adultModePopupClose" class="adult-mode-popup-close" aria-label="閉じる">×</button>
+  </div>
+  <p class="adult-mode-popup-body">より細かい調整が可能になります。画像分析後の要素確認やプロンプト調整を使って生成できます。</p>
+</div>
 </body>
 </html>
