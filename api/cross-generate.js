@@ -413,11 +413,16 @@ export default async function handler(req, res) {
 
       }
 
+      const basePrompt = plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation });
+      const vehiclePrefix = goal === "みらいののりもの"
+        ? "【最優先構成】画面中央に1機の合体ロケットだけを描いてください。機首・正面コクピットに画像Aの顔・ツノ・たてがみを組み込み、胴体・翼・尾翼・噴射炎は画像Bのロケット1本に統合してください。ユニコーン単体や別々の乗り物を2つ並べてはいけません。\n"
+        : "";
+
       const finalImagePrompt = [
-        plannedImagePrompt || buildFallbackImagePrompt({ imageA, imageB, goal, outputOrientation }),
+        vehiclePrefix + basePrompt,
         "",
         `出力アスペクト比：${aspectLabel}`,
-        "重要ルール：矢印・ダウンロード記号・ピクトグラムのようなUIアイコンや図形記号は描かないでください。また、画像内に文字・単語・アルファベット・数字・キャプション・ロゴ・透かし・吹き出し・UI表記を一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
+        "重要ルール：必ず画面中央に1つの合体オブジェクトだけを描き、2つのキャラクター・乗り物・物体を左右や前後に並べないでください（SINGLE SUBJECT ONLY / NO SIDE-BY-SIDE / NO TWO OBJECTS）。台座・枠・比較線・矢印・ピクトグラム・文字・ロゴ・透かしも一切描かないでください（NO TEXT / NO LETTERS / NO LABELS / NO WATERMARKS）。"
       ].join("\n");
 
       // ステップ2: 翻訳されたコンセプト指示をもとに画像生成（片方のパーツ引きずりを防ぐためテキスト指示で描画）
