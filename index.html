@@ -1524,6 +1524,13 @@
   font-weight: 700;
   box-shadow: 0 6px 18px rgba(17, 18, 20, 0.08);
   cursor: pointer;
+  transform-origin: left center;
+  animation: kidsCtaPulse 1.8s ease-in-out infinite;
+}
+.kids-cta-bubble:hover,
+.kids-cta-bubble:focus-visible {
+  animation-play-state: paused;
+  transform: scale(1.04);
 }
 .kids-cta-bubble::before {
   content: "";
@@ -1547,6 +1554,21 @@
 }
 .kids-cta-bubble[hidden] {
   display: none;
+}
+@keyframes kidsCtaPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 6px 18px rgba(17, 18, 20, 0.08);
+  }
+  50% {
+    transform: scale(1.07);
+    box-shadow: 0 10px 24px rgba(17, 18, 20, 0.16);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kids-cta-bubble {
+    animation: none;
+  }
 }
 /* __KIDS_CTA_COACH_CSS_END__ */
 
