@@ -4082,7 +4082,27 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
       }, 700);
     };
 
-    return { start, finish, fail, setProgress };
+    const startPhase = (phase = 'analyze', label) => {
+      if (!overlay) return;
+      clearInterval(timer);
+      const resolvedPhase = phase === 'generate' ? 'generate' : 'analyze';
+      const resolvedLabel = label || (resolvedPhase === 'generate' ? '画像を生成中' : '画像を分析中');
+      overlay.hidden = false;
+      current = 0;
+      setPhase(resolvedPhase);
+      setProgress(4, resolvedLabel);
+
+      timer = setInterval(() => {
+        if (current >= 94) return;
+        const step = current < 40 ? 6 : current < 75 ? 3 : 1;
+        setProgress(current + step, resolvedLabel);
+      }, 220);
+    };
+
+    const startAnalyze = () => startPhase('analyze', '画像を分析中');
+    const startGenerate = () => startPhase('generate', '画像を生成中');
+
+    return { start, startPhase, startAnalyze, startGenerate, finish, fail, setProgress };
   };
 
   window.crossProgress = createController();
@@ -4090,36 +4110,48 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
   if (!window.__crossProgressFetchPatched) {
     window.__crossProgressFetchPatched = true;
     const origFetch = window.fetch.bind(window);
-    let activeRequests = 0;
+    let runCount = 0;
+    let activeCount = 0;
+    let resetTimer = null;
 
     window.fetch = async (...args) => {
-      const reqUrl = typeof args[0] === 'string' ? args[0] : args[0]?.url || '';
-      const isCrossGen = reqUrl.includes('/api/cross-generate');
-      if (isCrossGen) {
-        if (activeRequests === 0) window.crossProgress.start();
-        activeRequests += 1;
+      const url = typeof args[0] === "string" ? args[0] : (args[0]?.url || "");
+      const isCrossApi = /\/api\/cross-(?:analyze|generate|synthesize)/.test(url) || /\/api\//.test(url);
+
+      if (isCrossApi) {
+        clearTimeout(resetTimer);
+        if (activeCount === 0) {
+          runCount += 1;
+          if (runCount === 1) {
+            window.crossProgress?.startAnalyze?.();
+          } else if (runCount === 2) {
+            window.crossProgress?.startGenerate?.();
+          }
+        }
+        activeCount += 1;
       }
+
       try {
-        const res = await origFetch(...args);
-        if (isCrossGen) {
-          activeRequests = Math.max(0, activeRequests - 1);
-          if (activeRequests === 0) {
-            if (res.ok) {
-              await window.crossProgress.finish();
+        return await origFetch(...args);
+      } finally {
+        if (isCrossApi) {
+          activeCount = Math.max(0, activeCount - 1);
+          if (activeCount === 0) {
+            if (runCount === 1) {
+              // 1回目（分析）完了：次の2回目（生成）が来るまで少し待つ
+              resetTimer = setTimeout(() => {
+                if (activeCount === 0) {
+                  window.crossProgress?.finish?.();
+                  runCount = 0;
+                }
+              }, 1500);
             } else {
-              window.crossProgress.fail('生成に失敗しました');
+              // 2回目（生成）完了：メーターを閉じて次回用にリセット
+              await window.crossProgress?.finish?.();
+              runCount = 0;
             }
           }
         }
-        return res;
-      } catch (err) {
-        if (isCrossGen) {
-          activeRequests = Math.max(0, activeRequests - 1);
-          if (activeRequests === 0) {
-            window.crossProgress.fail('通信エラーが発生しました');
-          }
-        }
-        throw err;
       }
     };
   }
