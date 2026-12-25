@@ -4859,13 +4859,19 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 
 
 <style id="cross-card-phase-bg">
+#crossAnalyzingOverlay[data-phase="analyze"] .cross-progress-card,
+#crossAnalyzingOverlay[data-phase="analyze"] .cross-progress-card * {
+  color: #1f2428;
+}
 #crossAnalyzingOverlay[data-phase="analyze"] .cross-progress-card {
   background: #ffffff;
-  color: #1f2428;
+}
+#crossAnalyzingOverlay[data-phase="generate"] .cross-progress-card,
+#crossAnalyzingOverlay[data-phase="generate"] .cross-progress-card * {
+  color: #ffffff !important;
 }
 #crossAnalyzingOverlay[data-phase="generate"] .cross-progress-card {
   background: #1d4ed8;
-  color: #ffffff;
 }
 </style>
 </body>
