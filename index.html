@@ -1501,7 +1501,13 @@
 /* __KIDS_SAMPLES_UI_END__ */
 
 
+
 /* __KIDS_CTA_COACH_CSS_START__ */
+.kids-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 .kids-cta-bubble {
   position: relative;
   display: inline-flex;
@@ -1690,9 +1696,8 @@
             <span class="goal-preset-label">入力例：</span>
             <button type="button" class="goal-preset-chip" data-goal="みらいののりもの">みらいののりもの</button>
             <button type="button" class="goal-preset-chip" data-goal="へんてこロボット">へんてこロボット</button>
-            <button type="button" class="goal-preset-chip" data-goal="さいきょうのぶき">さいきょうのぶき</button>
             <button type="button" class="goal-preset-chip" data-goal="ゆめのスイーツ">ゆめのスイーツ</button>
-            <button type="button" class="goal-preset-chip" data-goal="まほうのどうぐ">まほうのどうぐ</button>
+            <button type="button" class="goal-preset-chip" data-goal="へんしんアイテム">へんしんアイテム</button>
             <button type="button" class="goal-preset-chip" data-goal="ふわふわのいきもの">ふわふわのいきもの</button>
           </div>
           <div class="input-guide-link-wrap"><button type="button" id="inputGuideHelpLink" class="input-guide-link">入力方法がわからない</button></div>
@@ -1714,6 +1719,7 @@
           <button type="button" id="runCrossBtn" class="run-cross-btn">
             <span>cross ✨</span>
           </button>
+            <button type="button" class="kids-cta-bubble" id="kidsCtaBubble" hidden>このボタンをおしてみて！</button>
         </div>
         <div class="run-note" id="runNote">画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります。クレジットについては<button type="button" id="openCreditModalBtn" class="input-guide-link" style="margin:0 1px;">こちら</button>をご確認ください。</div>
       </div>
@@ -4398,7 +4404,6 @@
     { id: "donut", label: "ドーナツ", src: svgSample("🍩", "#f7e8e1") },
     { id: "unicorn", label: "ユニコーン", src: svgSample("🦄", "#f1e8fc") },
     { id: "rocket", label: "ロケット", src: svgSample("🚀", "#e7eef5") },
-    { id: "car", label: "くるま", src: svgSample("🚗", "#e5eff2") },
     { id: "robot", label: "ロボット", src: svgSample("🤖", "#e9ecf2") }
   ];
 
@@ -4482,6 +4487,7 @@
 </script>
 
 
+
 <script id="kids-cta-coach-script">
 /* __KIDS_CTA_COACH_JS_START__ */
 (() => {
@@ -4497,19 +4503,13 @@
       bubble.hidden = true;
       return;
     }
-  } catch (_err) {
-    // ignore storage errors
-  }
+  } catch (_err) {}
 
   bubble.hidden = false;
 
   const dismiss = () => {
     bubble.hidden = true;
-    try {
-      localStorage.setItem(KEY, "1");
-    } catch (_err) {
-      // ignore
-    }
+    try { localStorage.setItem(KEY, "1"); } catch (_err) {}
   };
 
   bubble.addEventListener("click", () => {
