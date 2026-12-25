@@ -2961,6 +2961,7 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 
         setTimeout(() => {
           dom.reactionStage.classList.remove("is-active");
+          delete dom.reactionStage.dataset.phase;
           resolve();
         }, 980);
       });
@@ -3157,14 +3158,16 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
         let confirmedVision = null;
         if (state.useLiveApi) {
           const isKidsUiActive = document.body.dataset.uiMode === "kids";
-          showToast(isKidsUiActive ? "まほうを かけているよ…" : "画像の内容を読み取っています…");
+          if (dom.reactionStage) { dom.reactionStage.classList.add("is-active"); dom.reactionStage.dataset.phase = "analyze"; }
+          showToast("画像を分析中…");
           const analysis = await requestImageAnalysis(state.imageA, state.imageB, rawGoal);
           if (isKidsUiActive) {
             confirmedVision = {
               visionA: Array.isArray(analysis.tagsA) ? analysis.tagsA.join("、") : "",
               visionB: Array.isArray(analysis.tagsB) ? analysis.tagsB.join("、") : ""
             };
-            showToast("まほうで がぞうを つくっているよ…");
+            if (dom.reactionStage) { dom.reactionStage.classList.add("is-active"); dom.reactionStage.dataset.phase = "generate"; }
+            showToast("画像を生成中…");
           } else {
             const decision = await openVisionConfirmModal(analysis.tagsA, analysis.tagsB);
             if (!decision.confirmed) {
@@ -3174,7 +3177,8 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
               return;
             }
             confirmedVision = { visionA: decision.visionA, visionB: decision.visionB };
-            showToast("確定した要素で画像を生成しています…");
+            if (dom.reactionStage) { dom.reactionStage.classList.add("is-active"); dom.reactionStage.dataset.phase = "generate"; }
+            showToast("画像を生成中…");
           }
         }
         const meta = await requestIdeaSynthesis(state.imageA, state.imageB, rawGoal, promptText, confirmedVision);
@@ -3201,6 +3205,7 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
         displayIdea(record);
       } catch (err) {
         dom.reactionStage.classList.remove("is-active");
+          delete dom.reactionStage.dataset.phase;
         state.credits += 1;
         updateCreditUI();
         const msg = err && err.name === "AbortError"
@@ -4807,5 +4812,15 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
 </script>
 
 
+<style id="cross-phase-stage-bg">
+.reaction-stage[data-phase="analyze"] {
+  background: #ffffff !important;
+  color: #1f2428 !important;
+}
+.reaction-stage[data-phase="generate"] {
+  background: #1d4ed8 !important;
+  color: #ffffff !important;
+}
+</style>
 </body>
 </html>
