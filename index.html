@@ -1806,8 +1806,6 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
             <button type="button" class="goal-preset-chip" data-goal="みらいののりもの">みらいののりもの</button>
             <button type="button" class="goal-preset-chip" data-goal="へんてこロボット">へんてこロボット</button>
             <button type="button" class="goal-preset-chip" data-goal="ゆめのスイーツ">ゆめのスイーツ</button>
-            <button type="button" class="goal-preset-chip" data-goal="へんしんアイテム">へんしんアイテム</button>
-            <button type="button" class="goal-preset-chip" data-goal="ふわふわのいきもの">ふわふわのいきもの</button>
           </div>
           <div class="input-guide-link-wrap"><button type="button" id="inputGuideHelpLink" class="input-guide-link">入力方法がわからない</button></div>
         </div>
@@ -2127,10 +2125,8 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
       const presetRules = {
         "みらいののりもの": `FUSION RULE: Render ONE single merged vehicle centered in the frame. Use ${nameB} for the rocket fuselage, fins, wings, and thruster flame, and integrate ${nameA} directly into the nose cone, front cockpit, face, horn, and mane as a "${nameA}-faced ${nameB}".`,
         "へんてこロボット": `FUSION RULE: Render ONE single fused robot centered in the frame combining ${nameA} (head/expression) and ${nameB} (body/limbs/parts).`,
-        "ゆめのスイーツ": `FUSION RULE: Render ONE single dessert creation centered in the frame combining ${nameA} (main motif) and ${nameB} (toppings/texture).`,
-        "へんしんアイテム": `FUSION RULE: Render ONE single magical item centered in the frame combining ${nameA} (emblem) and ${nameB} (silhouette/glow).`,
-        "ふわふわのいきもの": `FUSION RULE: Render ONE single hybrid creature centered in the frame combining ${nameA} (face/expression) and ${nameB} (coat/tail/pattern).`
-      };
+        "ゆめのスイーツ": `FUSION RULE: Render ONE single dessert creation centered in the frame combining ${nameA} (main motif) and ${nameB} (toppings/texture).`
+};
 
       const fusionRule =
         presetRules[cleanGoal] ||
@@ -4145,7 +4141,7 @@ body[data-ui-mode="adult"] .kids-cta-wrap {
   const BTN_CLASS = 'cross-clear-elements-btn';
   const state = {
     A: { snapshot: null, mode: 'clear', lockUntil: 0 },
-    B: { snapshot: null, mode: 'clear', lockUntil: 0 },
+    B: { snapshot: null, mode: 'clear', lockUntil: 0 }
   };
   let rafId = null;
   let busy = false;
