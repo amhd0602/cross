@@ -1437,6 +1437,141 @@
   .cross-progress-fill { transition: none; }
 }
 /* __CROSS_ANALYZING_CSS_END__ */
+
+/* __KIDS_SAMPLES_UI_START__ */
+.kids-sample-section {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+}
+.kids-sample-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+}
+.kids-sample-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.kids-sample-btn {
+  border: 1.5px solid var(--border-light);
+  background: var(--bg-subtle);
+  border-radius: 12px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.kids-sample-btn.is-selected {
+  border-color: var(--text-primary);
+  background: #ffffff;
+  box-shadow: 0 0 0 2px rgba(45, 49, 53, 0.12);
+}
+.kids-sample-btn img {
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #ffffff;
+}
+.kids-cta-bubble {
+  margin-top: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+@media (max-width: 640px) {
+  .kids-sample-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* __KIDS_SAMPLES_UI_END__ */
+
+
+
+/* __KIDS_CTA_COACH_CSS_START__ */
+.kids-cta-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.kids-cta-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+  margin-left: 14px;
+  padding: 7px 16px;
+  border-radius: 12px;
+  border: 1.5px solid #2d3135;
+  background: #ffffff;
+  color: #2d3135;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(17, 18, 20, 0.08);
+  cursor: pointer;
+  transform-origin: left center;
+  animation: kidsCtaPulse 1.8s ease-in-out infinite;
+}
+.kids-cta-bubble:hover,
+.kids-cta-bubble:focus-visible {
+  animation-play-state: paused;
+  transform: scale(1.04);
+}
+.kids-cta-bubble::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-right: 7px solid #2d3135;
+}
+.kids-cta-bubble::after {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 6px solid #ffffff;
+}
+.kids-cta-bubble[hidden] {
+  display: none;
+}
+@keyframes kidsCtaPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 6px 18px rgba(17, 18, 20, 0.08);
+  }
+  50% {
+    transform: scale(1.07);
+    box-shadow: 0 10px 24px rgba(17, 18, 20, 0.16);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kids-cta-bubble {
+    animation: none;
+  }
+}
+/* __KIDS_CTA_COACH_CSS_END__ */
+
 </style>
 </head>
 <body>
@@ -1564,6 +1699,11 @@
             <input type="file" id="fileInputB" accept="image/*" hidden />
           </div>
         </div>
+      
+        <div class="kids-sample-section" aria-label="かんたんサンプル">
+          <p class="kids-sample-title">かんたんサンプル（タップでえらぶ）</p>
+          <div class="kids-sample-grid" id="kidsSampleGrid"></div>
+        </div>
       </section>
 
       <section class="panel" aria-labelledby="goalHeading">
@@ -1579,9 +1719,8 @@
             <span class="goal-preset-label">入力例：</span>
             <button type="button" class="goal-preset-chip" data-goal="みらいののりもの">みらいののりもの</button>
             <button type="button" class="goal-preset-chip" data-goal="へんてこロボット">へんてこロボット</button>
-            <button type="button" class="goal-preset-chip" data-goal="さいきょうのぶき">さいきょうのぶき</button>
             <button type="button" class="goal-preset-chip" data-goal="ゆめのスイーツ">ゆめのスイーツ</button>
-            <button type="button" class="goal-preset-chip" data-goal="まほうのどうぐ">まほうのどうぐ</button>
+            <button type="button" class="goal-preset-chip" data-goal="へんしんアイテム">へんしんアイテム</button>
             <button type="button" class="goal-preset-chip" data-goal="ふわふわのいきもの">ふわふわのいきもの</button>
           </div>
           <div class="input-guide-link-wrap"><button type="button" id="inputGuideHelpLink" class="input-guide-link">入力方法がわからない</button></div>
@@ -1601,8 +1740,9 @@
             <span id="outputOrientationBadge" class="output-orientation-badge is-portrait" aria-hidden="true">↕︎</span>
           </button>
           <button type="button" id="runCrossBtn" class="run-cross-btn">
-            <span>cross</span>
+            <span>cross ✨</span>
           </button>
+            <button type="button" class="kids-cta-bubble" id="kidsCtaBubble" hidden>このボタンをおしてみて！</button>
         </div>
         <div class="run-note" id="runNote">画像を2枚選び、あなたが見たい未来を入力してこのボタンを押すと、化学反応が起こります。クレジットについては<button type="button" id="openCreditModalBtn" class="input-guide-link" style="margin:0 1px;">こちら</button>をご確認ください。</div>
       </div>
@@ -4270,5 +4410,142 @@
   }
 })();
 </script>
+
+<script id="kids-samples-script">
+/* __KIDS_SAMPLES_JS_START__ */
+(() => {
+  const svgSample = (emoji, bg) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><rect width="160" height="160" rx="24" fill="${bg}"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" font-size="76">${emoji}</text></svg>`;
+    const bytes = new TextEncoder().encode(svg);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return "data:image/svg+xml;base64," + btoa(bin);
+  };
+
+  const SAMPLES = [
+    { id: "cat", label: "ねこ", src: svgSample("🐱", "#fce8ef") },
+    { id: "donut", label: "ドーナツ", src: svgSample("🍩", "#f7e8e1") },
+    { id: "unicorn", label: "ユニコーン", src: svgSample("🦄", "#f1e8fc") },
+    { id: "rocket", label: "ロケット", src: svgSample("🚀", "#e7eef5") },
+    { id: "robot", label: "ロボット", src: svgSample("🤖", "#e9ecf2") }
+  ];
+
+  const grid = document.getElementById("kidsSampleGrid");
+  if (!grid) return;
+
+  const slotState = { nextSlot: "A", selected: new Set() };
+
+  const applyToSlot = (slot, item) => {
+    const preview = document.getElementById(slot === "A" ? "previewA" : "previewB");
+    if (preview) {
+      preview.innerHTML = `<img src="${item.src}" alt="${item.label}" style="width:100%;height:100%;object-fit:cover;border-radius:12px;" />`;
+    }
+    const card = preview?.closest(".slot-card, [data-slot]") || document.querySelector(`[data-slot="${slot}"]`);
+    if (card) card.classList.add("has-image");
+
+    const labelEl = document.getElementById(slot === "A" ? "labelA" : "labelB") || card?.querySelector(".slot-name, .slot-label");
+    if (labelEl) labelEl.textContent = item.label;
+
+    if (typeof window.setSlotImage === "function") {
+      try { window.setSlotImage(slot, item); } catch (_e) {}
+    }
+    if (window.state) {
+      if (slot === "A") window.state.imageA = item;
+      if (slot === "B") window.state.imageB = item;
+    }
+    document.dispatchEvent(new CustomEvent("kids:sample-selected", { detail: { slot, item } }));
+  };
+
+  const syncSelection = () => {
+    grid.querySelectorAll("[data-sample-id]").forEach((btn) => {
+      btn.classList.toggle("is-selected", slotState.selected.has(btn.dataset.sampleId));
+    });
+  };
+
+  grid.innerHTML = "";
+  SAMPLES.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "kids-sample-btn";
+    btn.dataset.sampleId = item.id;
+    btn.innerHTML = `<img src="${item.src}" alt="${item.label}" /><span>${item.label}</span>`;
+    btn.addEventListener("click", () => {
+      const slot = slotState.nextSlot;
+      applyToSlot(slot, item);
+      slotState.nextSlot = slot === "A" ? "B" : "A";
+      slotState.selected.add(item.id);
+      if (slotState.selected.size > 2) {
+        const first = slotState.selected.values().next().value;
+        slotState.selected.delete(first);
+      }
+      syncSelection();
+    });
+    grid.appendChild(btn);
+  });
+
+  const customBtn = document.createElement("button");
+  customBtn.type = "button";
+  customBtn.className = "kids-sample-btn";
+  customBtn.innerHTML = `<span style="font-size:24px;line-height:40px;">＋</span><span>自分の画像</span>`;
+  customBtn.addEventListener("click", () => {
+    const input = document.getElementById(slotState.nextSlot === "B" ? "fileInputB" : "fileInputA");
+    if (input) input.click();
+  });
+  grid.appendChild(customBtn);
+
+  // 初期セット（ねこ × ロケット、みらいののりもの）
+  applyToSlot("A", SAMPLES[0]);
+  applyToSlot("B", SAMPLES[3]);
+  slotState.selected.add("cat");
+  slotState.selected.add("rocket");
+  syncSelection();
+
+  const goalInput = document.getElementById("goalInput");
+  if (goalInput && !goalInput.value.trim()) {
+    goalInput.value = "みらいののりもの";
+    goalInput.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+})();
+/* __KIDS_SAMPLES_JS_END__ */
+</script>
+
+
+
+<script id="kids-cta-coach-script">
+/* __KIDS_CTA_COACH_JS_START__ */
+(() => {
+  const KEY = "cross_cta_coach_seen_v1";
+  const bubble = document.getElementById("kidsCtaBubble");
+  const runBtn = document.getElementById("runCrossBtn");
+  if (!bubble) return;
+
+  let forceShow = false;
+  try {
+    forceShow = new URLSearchParams(window.location.search).get("coach") === "1";
+    if (!forceShow && localStorage.getItem(KEY) === "1") {
+      bubble.hidden = true;
+      return;
+    }
+  } catch (_err) {}
+
+  bubble.hidden = false;
+
+  const dismiss = () => {
+    bubble.hidden = true;
+    try { localStorage.setItem(KEY, "1"); } catch (_err) {}
+  };
+
+  bubble.addEventListener("click", () => {
+    dismiss();
+    if (runBtn && !runBtn.disabled) runBtn.click();
+  });
+
+  if (runBtn) {
+    runBtn.addEventListener("click", dismiss, { capture: true });
+  }
+})();
+/* __KIDS_CTA_COACH_JS_END__ */
+</script>
+
 </body>
 </html>
