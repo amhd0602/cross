@@ -2034,15 +2034,31 @@
 
     function buildCrossPrompt(imgA, imgB, goalText) {
       const cleanGoal = (goalText || "").trim() || "もし A と B が・・・したら？";
+      const nameA = imgA && imgA.name ? imgA.name : "Image A";
+      const nameB = imgB && imgB.name ? imgB.name : "Image B";
       const lang = detectInputLanguage(cleanGoal);
+
+      const presetRules = {
+        "みらいののりもの": `FUSION RULE: Render ONE single merged vehicle centered in the frame. Use ${nameB} for the rocket fuselage, fins, wings, and thruster flame, and integrate ${nameA} directly into the nose cone, front cockpit, face, horn, and mane as a "${nameA}-faced ${nameB}".`,
+        "へんてこロボット": `FUSION RULE: Render ONE single fused robot centered in the frame combining ${nameA} (head/expression) and ${nameB} (body/limbs/parts).`,
+        "ゆめのスイーツ": `FUSION RULE: Render ONE single dessert creation centered in the frame combining ${nameA} (main motif) and ${nameB} (toppings/texture).`,
+        "へんしんアイテム": `FUSION RULE: Render ONE single magical item centered in the frame combining ${nameA} (emblem) and ${nameB} (silhouette/glow).`,
+        "ふわふわのいきもの": `FUSION RULE: Render ONE single hybrid creature centered in the frame combining ${nameA} (face/expression) and ${nameB} (coat/tail/pattern).`
+      };
+
+      const fusionRule =
+        presetRules[cleanGoal] ||
+        `FUSION RULE: Render ONE single unified hybrid object centered in the frame seamlessly combining ${nameA} and ${nameB}.`;
+
       return [
         "ROLE: You are cross, a Future Creating App combining Human Intelligence × Artificial Intelligence.",
         `LANGUAGE RULE: Follow ${lang.label} for intent interpretation, but do not draw text inside the generated image.`,
-        `INPUT A: ${imgA ? imgA.name : "Image A"}`,
-        `INPUT B: ${imgB ? imgB.name : "Image B"}`,
+        `INPUT A: ${nameA}`,
+        `INPUT B: ${nameB}`,
         `GOAL: ${cleanGoal}`,
         `OUTPUT ASPECT RATIO: ${state.outputOrientation === "landscape" ? "Landscape (横長 4:3)" : "Portrait (縦長 3:4)"}`,
-        "TASK: Do not merely merge two images; invent a novel, practical yet imaginative concept/object/experience that fulfills GOAL and render a cohesive hybrid visual artwork.",
+        fusionRule,
+        "COMPOSITION RULE: Strictly ONE single combined subject. NEVER draw two separate objects side-by-side, NEVER use pedestals/bases/stands, and NEVER draw comparison lines or split panels.",
         "STRICT NO-TEXT RULE: Pure visual artwork only. No text, no letters, no words, no numbers, no signs, no speech bubbles, no UI labels, and no watermarks."
       ].join("\n");
     }
