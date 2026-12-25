@@ -4559,20 +4559,17 @@
   const runBtn = document.getElementById("runCrossBtn");
   if (!bubble) return;
 
-  let forceShow = false;
+  try { localStorage.removeItem(KEY); } catch (_err) {}
+
+  let hideByParam = false;
   try {
-    forceShow = new URLSearchParams(window.location.search).get("coach") === "1";
-    if (!forceShow && localStorage.getItem(KEY) === "1") {
-      bubble.hidden = true;
-      return;
-    }
+    hideByParam = new URLSearchParams(window.location.search).get("coach") === "0";
   } catch (_err) {}
 
-  bubble.hidden = false;
+  bubble.hidden = hideByParam;
 
   const dismiss = () => {
     bubble.hidden = true;
-    try { localStorage.setItem(KEY, "1"); } catch (_err) {}
   };
 
   bubble.addEventListener("click", () => {
