@@ -1440,8 +1440,10 @@
 
 /* __KIDS_SAMPLES_UI_START__ */
 .kids-sample-section {
-  margin-top: 14px;
-  padding: 12px 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 14px auto 0;
+  padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--bg-card);
   border: 1px solid var(--border-light);
@@ -1453,11 +1455,14 @@
   margin: 0 0 10px;
 }
 .kids-sample-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
   gap: 8px;
 }
 .kids-sample-btn {
+  flex: 0 0 88px;
   border: 1.5px solid var(--border-light);
   background: var(--bg-subtle);
   border-radius: 12px;
@@ -1494,8 +1499,15 @@
   color: var(--text-primary);
 }
 @media (max-width: 640px) {
+  .kids-sample-section {
+    padding: 10px 12px;
+  }
   .kids-sample-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .kids-sample-btn {
+    flex: 0 0 calc((100% - 12px) / 3);
+    min-width: 0;
   }
 }
 /* __KIDS_SAMPLES_UI_END__ */
